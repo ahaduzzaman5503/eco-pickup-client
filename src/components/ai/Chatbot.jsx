@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "react-toastify";
 import { apiFetch } from "@/lib/api";
 
 export default function Chatbot() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const [messages, setMessages] = useState([
     {
       role: "assistant",
@@ -23,7 +23,6 @@ export default function Chatbot() {
     const nextMessages = [...messages, { role: "user", text }];
     setMessages(nextMessages);
     setInput("");
-    setError("");
     setLoading(true);
 
     try {
@@ -37,7 +36,7 @@ export default function Chatbot() {
         { role: "assistant", text: result.text },
       ]);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     } finally {
       setLoading(false);
     }
@@ -64,7 +63,6 @@ export default function Chatbot() {
               </p>
             ))}
             {loading && <p className="text-sm text-muted-foreground">Thinking...</p>}
-            {error && <p className="text-sm text-red-600">{error}</p>}
           </div>
           <form onSubmit={send} className="flex gap-2 border-t p-3">
             <input

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import { apiFetch } from "@/lib/api";
 import Pagination from "@/components/shared/Pagination";
 
@@ -9,7 +10,6 @@ const emptyForm = { name: "", email: "", phone: "", password: "" };
 export default function ManageOperators() {
   const [operators, setOperators] = useState([]);
   const [form, setForm] = useState(emptyForm);
-  const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
@@ -25,7 +25,7 @@ export default function ManageOperators() {
         }
       })
       .catch((requestError) => {
-        if (!cancelled) setError(requestError.message);
+        if (!cancelled) toast.error(requestError.message);
       });
     return () => {
       cancelled = true;
@@ -34,17 +34,17 @@ export default function ManageOperators() {
 
   const submit = async (event) => {
     event.preventDefault();
-    setError("");
     try {
-      await apiFetch("/api/admin/operators", {
+      const result = await apiFetch("/api/admin/operators", {
         method: "POST",
         body: form,
       });
+      toast.success(result.message || "Operator account created.");
       setForm(emptyForm);
       setPage(1);
       setAttempt((value) => value + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
@@ -54,21 +54,23 @@ export default function ManageOperators() {
         method: "PATCH",
         body: { active: !operator.active },
       });
+      toast.success(operator.active ? "Operator deactivated." : "Operator activated.");
       setAttempt((value) => value + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
   const remove = async (operator) => {
     if (!window.confirm(`Delete or deactivate ${operator.name}?`)) return;
     try {
-      await apiFetch(`/api/admin/operators/${operator.id}`, {
+      const result = await apiFetch(`/api/admin/operators/${operator.id}`, {
         method: "DELETE",
       });
+      toast.success(result.message || "Operator deleted or deactivated.");
       setAttempt((value) => value + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
@@ -83,21 +85,20 @@ export default function ManageOperators() {
       !/[a-z]/.test(password) ||
       !/[0-9]/.test(password)
     ) {
-      setError(
+      toast.error(
         "Temporary password must be 8 characters with uppercase, lowercase and a number"
       );
       return;
     }
 
     try {
-      await apiFetch(`/api/admin/operators/${operator.id}/password`, {
+      const result = await apiFetch(`/api/admin/operators/${operator.id}/password`, {
         method: "PATCH",
         body: { password },
       });
-      setError("");
-      window.alert("Operator temporary password reset successfully");
+      toast.success(result.message || "Operator temporary password reset successfully.");
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
@@ -106,14 +107,13 @@ export default function ManageOperators() {
       const result = await apiFetch(`/api/admin/operators/${operator.id}`);
       setSelected(result);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
   return (
     <div>
       <h1 className="text-3xl font-bold">Manage Operators</h1>
-      {error && <p className="mt-4 text-red-600">{error}</p>}
       <form onSubmit={submit} className="mt-6 grid gap-3 rounded-xl border bg-white p-5 md:grid-cols-2">
         {[
           ["name", "Full name", "text"],

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import { apiFetch } from "@/lib/api";
 import Pagination from "@/components/shared/Pagination";
 
@@ -11,7 +12,6 @@ export default function ManageRequests() {
   const [requests, setRequests] = useState([]);
   const [operators, setOperators] = useState([]);
   const [selected, setSelected] = useState(null);
-  const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
@@ -36,7 +36,7 @@ export default function ManageRequests() {
         }
       })
       .catch((requestError) => {
-        if (!cancelled) setError(requestError.message);
+        if (!cancelled) toast.error(requestError.message);
       });
     return () => {
       cancelled = true;
@@ -45,7 +45,7 @@ export default function ManageRequests() {
 
   const approve = async (request) => {
     if (operators.length === 0) {
-      setError("Create an active operator first");
+      toast.error("Create an active operator first.");
       return;
     }
     const operatorId = window.prompt(
@@ -59,9 +59,10 @@ export default function ManageRequests() {
         method: "PATCH",
         body: { operatorId },
       });
+      toast.success("Request approved and operator assigned.");
       setAttempt((value) => value + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
@@ -73,9 +74,10 @@ export default function ManageRequests() {
         method: "PATCH",
         body: { reason },
       });
+      toast.success("Request rejected.");
       setAttempt((value) => value + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
@@ -91,9 +93,10 @@ export default function ManageRequests() {
         method: "PATCH",
         body: { operatorId },
       });
+      toast.success("Operator reassigned.");
       setAttempt((value) => value + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
@@ -102,14 +105,13 @@ export default function ManageRequests() {
       const result = await apiFetch(`/api/admin/requests/${request._id}`);
       setSelected(result.request);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
   return (
     <div>
       <h1 className="text-3xl font-bold">Manage Collection Requests</h1>
-      {error && <p className="mt-4 text-red-600">{error}</p>}
       <div className="mt-6 grid gap-3 md:grid-cols-3">
         <input
           className="rounded border p-2"

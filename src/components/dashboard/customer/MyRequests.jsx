@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { toast } from "react-toastify";
 import { apiFetch } from "@/lib/api";
 import Pagination from "@/components/shared/Pagination";
 
@@ -39,6 +40,7 @@ export default function MyRequests() {
       })
       .catch((error) => {
         if (!cancelled) {
+          toast.error(error.message);
           setState({
             loading: false,
             error: error.message,
@@ -59,9 +61,10 @@ export default function MyRequests() {
       await apiFetch(`/api/customer/requests/${request._id}/cancel`, {
         method: "PATCH",
       });
+      toast.success("Cancellation requested.");
       setAttempt((value) => value + 1);
     } catch (error) {
-      window.alert(error.message);
+      toast.error(error.message);
     }
   };
 
@@ -118,8 +121,7 @@ export default function MyRequests() {
         </select>
       </div>
 
-      {state.error && <p className="mt-4 text-red-600">{state.error}</p>}
-      {state.requests.length === 0 ? (
+      {!state.error && state.requests.length === 0 ? (
         <p className="mt-6 rounded border border-dashed p-6 text-muted-foreground">
           No collection requests found.
         </p>

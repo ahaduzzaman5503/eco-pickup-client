@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "react-toastify";
 import { apiFetch } from "@/lib/api";
 import { uploadImage } from "@/lib/upload";
 
@@ -25,7 +26,6 @@ export default function RequestPickupForm() {
     preferredTimeSlot: "",
     instructions: "",
   });
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function RequestPickupForm() {
         setCategories(categoryResult.categories || []);
         setAreas(areaResult.areas || []);
       })
-      .catch((requestError) => setError(requestError.message));
+      .catch((requestError) => toast.error(requestError.message));
   }, []);
 
   const toggleCategory = (categoryId) => {
@@ -62,7 +62,7 @@ export default function RequestPickupForm() {
       const url = await uploadImage(file);
       updateSelection(categoryId, "image", url);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
@@ -79,7 +79,6 @@ export default function RequestPickupForm() {
 
   const submit = async () => {
     setLoading(true);
-    setError("");
     try {
       const result = await apiFetch("/api/customer/requests", {
         method: "POST",
@@ -93,10 +92,11 @@ export default function RequestPickupForm() {
           ...pickup,
         },
       });
+      toast.success("Pickup request submitted successfully.");
       router.push(`/dashboard/requests/${result.request._id}`);
       router.refresh();
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
       setLoading(false);
     }
   };
@@ -105,8 +105,6 @@ export default function RequestPickupForm() {
     <div className="mx-auto max-w-3xl rounded-xl border bg-white p-5 sm:p-8">
       <h1 className="text-3xl font-bold">Request Waste Pickup</h1>
       <p className="mt-2 text-sm text-muted-foreground">Step {step} of 4</p>
-
-      {error && <p className="mt-4 text-red-600">{error}</p>}
 
       {step === 1 && (
         <section className="mt-6">

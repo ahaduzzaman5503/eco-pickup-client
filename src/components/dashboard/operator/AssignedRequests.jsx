@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { toast } from "react-toastify";
 import { apiFetch } from "@/lib/api";
 import Pagination from "@/components/shared/Pagination";
 
@@ -9,7 +10,6 @@ export default function AssignedRequests({ defaultStatus = "" }) {
   const [status, setStatus] = useState(defaultStatus);
   const [search, setSearch] = useState("");
   const [requests, setRequests] = useState([]);
-  const [error, setError] = useState("");
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
 
@@ -28,7 +28,7 @@ export default function AssignedRequests({ defaultStatus = "" }) {
         }
       })
       .catch((requestError) => {
-        if (!cancelled) setError(requestError.message);
+        if (!cancelled) toast.error(requestError.message);
       });
     return () => {
       cancelled = true;
@@ -40,7 +40,6 @@ export default function AssignedRequests({ defaultStatus = "" }) {
       <h1 className="text-3xl font-bold">
         {defaultStatus === "PAID" ? "Recycling Queue" : "Assigned Requests"}
       </h1>
-      {error && <p className="mt-4 text-red-600">{error}</p>}
       {defaultStatus !== "PAID" && (
         <div className="mt-6 grid gap-3 md:grid-cols-2">
           <input

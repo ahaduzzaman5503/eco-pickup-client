@@ -18,6 +18,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { toast } from "react-toastify";
 import GuestOnly from "@/components/auth/GuestOnly";
 import GoogleButton from "@/components/auth/GoogleButton";
 
@@ -41,24 +42,17 @@ export default function RegisterPage() {
     phone: "",
   });
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
 
   const updateField = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
-    setError("");
-    setSuccess("");
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setError("");
-    setSuccess("");
-
     const passwordError = validatePassword(form.password);
     if (passwordError) {
-      setError(passwordError);
+      toast.error(passwordError);
       return;
     }
 
@@ -73,16 +67,16 @@ export default function RegisterPage() {
       });
 
       if (authError) {
-        setError(authError.message || "Registration failed");
+        toast.error(authError.message || "Registration failed");
         return;
       }
 
-      setSuccess("Account created successfully. Redirecting to your dashboard...");
+      toast.success("Account created successfully. Redirecting to your dashboard...");
       await new Promise((resolve) => setTimeout(resolve, 700));
       router.push("/dashboard");
       router.refresh();
     } catch {
-      setError("Could not connect to the authentication service. Please try again.");
+      toast.error("Could not connect to the authentication service. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -244,24 +238,6 @@ export default function RegisterPage() {
                     Use 8+ characters with uppercase, lowercase, and a number.
                   </p>
                 </label>
-
-                {error && (
-                  <div
-                    role="alert"
-                    className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-                  >
-                    {error}
-                  </div>
-                )}
-
-                {success && (
-                  <div
-                    role="status"
-                    className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-                  >
-                    {success}
-                  </div>
-                )}
 
                 <button
                   type="submit"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "react-toastify";
 import { authClient } from "@/lib/auth-client";
 import { apiFetch } from "@/lib/api";
 import { uploadImage } from "@/lib/upload";
@@ -11,14 +12,10 @@ function ProfileFormInner({ user, refetch, title }) {
     phone: user.phone || "",
     image: user.image || "",
   });
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
   const [imageFile, setImageFile] = useState(null);
 
   const submit = async (event) => {
     event.preventDefault();
-    setMessage("");
-    setError("");
     try {
       let image = form.image;
       if (imageFile) {
@@ -29,9 +26,9 @@ function ProfileFormInner({ user, refetch, title }) {
         body: { ...form, image },
       });
       await refetch();
-      setMessage(result.message);
+      toast.success(result.message || "Profile updated successfully.");
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
@@ -77,8 +74,6 @@ function ProfileFormInner({ user, refetch, title }) {
             </p>
           )}
         </label>
-        {message && <p className="text-green-700">{message}</p>}
-        {error && <p className="text-red-600">{error}</p>}
         <button type="submit" className="rounded bg-primary px-4 py-2 text-primary-foreground">
           Save Changes
         </button>

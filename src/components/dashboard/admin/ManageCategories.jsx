@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import { apiFetch } from "@/lib/api";
 import Pagination from "@/components/shared/Pagination";
 import { uploadImage } from "@/lib/upload";
@@ -18,7 +19,6 @@ export default function ManageCategories() {
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState("");
-  const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
@@ -34,7 +34,7 @@ export default function ManageCategories() {
         }
       })
       .catch((requestError) => {
-        if (!cancelled) setError(requestError.message);
+        if (!cancelled) toast.error(requestError.message);
       });
     return () => {
       cancelled = true;
@@ -43,7 +43,6 @@ export default function ManageCategories() {
 
   const submit = async (event) => {
     event.preventDefault();
-    setError("");
     try {
       const body = {
         ...form,
@@ -63,13 +62,14 @@ export default function ManageCategories() {
           body,
         }
       );
+      toast.success(editingId ? "Category updated successfully." : "Category created successfully.");
       setForm(emptyForm);
       setEditingId("");
       setImageFile(null);
       setPage(1);
       setAttempt((value) => value + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
@@ -88,19 +88,19 @@ export default function ManageCategories() {
   const remove = async (category) => {
     if (!window.confirm(`Delete or deactivate ${category.name}?`)) return;
     try {
-      await apiFetch(`/api/admin/categories/${category._id}`, {
+      const result = await apiFetch(`/api/admin/categories/${category._id}`, {
         method: "DELETE",
       });
+      toast.success(result.message || "Category deleted or deactivated.");
       setAttempt((value) => value + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
   return (
     <div>
       <h1 className="text-3xl font-bold">Manage Waste Categories</h1>
-      {error && <p className="mt-4 text-red-600">{error}</p>}
       <form onSubmit={submit} className="mt-6 grid gap-3 rounded-xl border bg-white p-5 md:grid-cols-2">
         {        [
           ["name", "Category name", "text"],

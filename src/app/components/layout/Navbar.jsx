@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -77,7 +78,6 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [authError, setAuthError] = useState("");
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user ?? null;
   const links = user
@@ -88,14 +88,18 @@ export default function Navbar() {
 
   const handleLogout = async () => {
     closeMenu();
-    setAuthError("");
-    const { error } = await authClient.signOut();
-    if (error) {
-      setAuthError(error.message || "Logout failed. Please try again.");
-      return;
+    try {
+      const { error } = await authClient.signOut();
+      if (error) {
+        toast.error(error.message || "Logout failed. Please try again.");
+        return;
+      }
+      toast.success("Signed out successfully.");
+      router.push("/");
+      router.refresh();
+    } catch (requestError) {
+      toast.error(requestError.message || "Logout failed. Please try again.");
     }
-    router.push("/");
-    router.refresh();
   };
 
   const accountMenu = isPending ? (
@@ -148,9 +152,6 @@ export default function Navbar() {
             Sign out
           </button>
         </div>
-        {authError && (
-          <p className="px-3 pb-2 text-xs text-red-600">{authError}</p>
-        )}
       </div>
     </details>
   ) : (
@@ -330,9 +331,6 @@ export default function Navbar() {
                           Register
                         </Button>
                       </div>
-                    )}
-                    {authError && (
-                      <p className="mt-3 text-xs text-red-300">{authError}</p>
                     )}
                   </div>
                 </div>

@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { toast } from "react-toastify";
 import { authClient } from "@/lib/auth-client";
 
 export default function GoogleButton({ disabled = false }) {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
   const handleGoogleLogin = async () => {
-    setError("");
     setLoading(true);
     try {
       const { error: authError } = await authClient.signIn.social({
@@ -18,10 +17,10 @@ export default function GoogleButton({ disabled = false }) {
       });
 
       if (authError) {
-        setError(authError.message || "Google sign-in failed");
+        toast.error(authError.message || "Google sign-in failed");
       }
     } catch {
-      setError("Could not connect to Google sign-in. Please try again.");
+      toast.error("Could not connect to Google sign-in. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -49,11 +48,6 @@ export default function GoogleButton({ disabled = false }) {
           </>
         )}
       </button>
-      {error && (
-        <p role="alert" className="text-sm text-red-600">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

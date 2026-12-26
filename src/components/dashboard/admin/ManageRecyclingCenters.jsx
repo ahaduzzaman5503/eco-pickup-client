@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import { apiFetch } from "@/lib/api";
 import Pagination from "@/components/shared/Pagination";
 
@@ -10,7 +11,6 @@ export default function ManageRecyclingCenters() {
   const [centers, setCenters] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState("");
-  const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
@@ -25,7 +25,7 @@ export default function ManageRecyclingCenters() {
         }
       })
       .catch((requestError) => {
-        if (!cancelled) setError(requestError.message);
+        if (!cancelled) toast.error(requestError.message);
       });
     return () => {
       cancelled = true;
@@ -34,7 +34,6 @@ export default function ManageRecyclingCenters() {
 
   const submit = async (event) => {
     event.preventDefault();
-    setError("");
     try {
       await apiFetch(
         editingId
@@ -45,12 +44,15 @@ export default function ManageRecyclingCenters() {
           body: form,
         }
       );
+      toast.success(
+        editingId ? "Recycling center updated successfully." : "Recycling center created successfully."
+      );
       setForm(emptyForm);
       setEditingId("");
       setPage(1);
       setAttempt((value) => value + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
@@ -67,19 +69,19 @@ export default function ManageRecyclingCenters() {
   const remove = async (center) => {
     if (!window.confirm(`Delete or deactivate ${center.name}?`)) return;
     try {
-      await apiFetch(`/api/admin/recycling-centers/${center._id}`, {
+      const result = await apiFetch(`/api/admin/recycling-centers/${center._id}`, {
         method: "DELETE",
       });
+      toast.success(result.message || "Recycling center deleted or deactivated.");
       setAttempt((value) => value + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
   return (
     <div>
       <h1 className="text-3xl font-bold">Manage Recycling Centers</h1>
-      {error && <p className="mt-4 text-red-600">{error}</p>}
       <form
         onSubmit={submit}
         className="mt-6 grid gap-3 rounded-xl border bg-white p-5 md:grid-cols-2"

@@ -15,6 +15,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { toast } from "react-toastify";
 import { getDashboardPath } from "@/lib/roles";
 import GuestOnly from "@/components/auth/GuestOnly";
 import GoogleButton from "@/components/auth/GoogleButton";
@@ -23,14 +24,10 @@ export default function LoginPage() {
   const router = useRouter();
   const [form, setForm] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setError("");
-    setSuccess("");
     setLoading(true);
 
     try {
@@ -40,16 +37,16 @@ export default function LoginPage() {
       });
 
       if (authError) {
-        setError(authError.message || "Login failed");
+        toast.error(authError.message || "Login failed");
         return;
       }
 
-      setSuccess("Login successful. Redirecting to your dashboard...");
+      toast.success("Login successful. Redirecting to your dashboard...");
       await new Promise((resolve) => setTimeout(resolve, 700));
       router.push(getDashboardPath(data?.user?.role));
       router.refresh();
     } catch {
-      setError("Could not connect to the authentication service. Please try again.");
+      toast.error("Could not connect to the authentication service. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -185,24 +182,6 @@ export default function LoginPage() {
                     </button>
                   </div>
                 </label>
-
-                {error && (
-                  <div
-                    role="alert"
-                    className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-                  >
-                    {error}
-                  </div>
-                )}
-
-                {success && (
-                  <div
-                    role="status"
-                    className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-                  >
-                    {success}
-                  </div>
-                )}
 
                 <button
                   type="submit"

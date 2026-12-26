@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import { apiFetch } from "@/lib/api";
 import Pagination from "@/components/shared/Pagination";
 
@@ -10,7 +11,6 @@ export default function ManageAreas() {
   const [areas, setAreas] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState("");
-  const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
@@ -25,7 +25,7 @@ export default function ManageAreas() {
         }
       })
       .catch((requestError) => {
-        if (!cancelled) setError(requestError.message);
+        if (!cancelled) toast.error(requestError.message);
       });
     return () => {
       cancelled = true;
@@ -34,7 +34,6 @@ export default function ManageAreas() {
 
   const submit = async (event) => {
     event.preventDefault();
-    setError("");
     try {
       await apiFetch(
         editingId ? `/api/admin/areas/${editingId}` : "/api/admin/areas",
@@ -43,12 +42,13 @@ export default function ManageAreas() {
           body: form,
         }
       );
+      toast.success(editingId ? "Area updated successfully." : "Area created successfully.");
       setForm(emptyForm);
       setEditingId("");
       setPage(1);
       setAttempt((value) => value + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
@@ -65,17 +65,19 @@ export default function ManageAreas() {
   const remove = async (area) => {
     if (!window.confirm(`Delete or deactivate ${area.name}?`)) return;
     try {
-      await apiFetch(`/api/admin/areas/${area._id}`, { method: "DELETE" });
+      const result = await apiFetch(`/api/admin/areas/${area._id}`, {
+        method: "DELETE",
+      });
+      toast.success(result.message || "Area deleted or deactivated.");
       setAttempt((value) => value + 1);
     } catch (requestError) {
-      setError(requestError.message);
+      toast.error(requestError.message);
     }
   };
 
   return (
     <div>
       <h1 className="text-3xl font-bold">Manage Service Areas</h1>
-      {error && <p className="mt-4 text-red-600">{error}</p>}
       <form onSubmit={submit} className="mt-6 grid gap-3 rounded-xl border bg-white p-5 md:grid-cols-2">
         {[
           ["name", "Area name"],
