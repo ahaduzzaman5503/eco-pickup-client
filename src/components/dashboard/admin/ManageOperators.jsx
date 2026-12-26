@@ -10,10 +10,13 @@ const emptyForm = { name: "", email: "", phone: "", password: "" };
 export default function ManageOperators() {
   const [operators, setOperators] = useState([]);
   const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState("");
+  const [saving, setSaving] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
   const [selected, setSelected] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,18 +37,45 @@ export default function ManageOperators() {
 
   const submit = async (event) => {
     event.preventDefault();
+    setSaving(true);
     try {
-      const result = await apiFetch("/api/admin/operators", {
-        method: "POST",
-        body: form,
-      });
-      toast.success(result.message || "Operator account created.");
+      const result = await apiFetch(
+        editingId ? `/api/admin/operators/${editingId}` : "/api/admin/operators",
+        {
+          method: editingId ? "PATCH" : "POST",
+          body: editingId
+            ? { name: form.name, email: form.email, phone: form.phone }
+            : form,
+        }
+      );
+      toast.success(
+        result.message ||
+          (editingId ? "Operator information updated." : "Operator account created.")
+      );
       setForm(emptyForm);
+      setEditingId("");
       setPage(1);
       setAttempt((value) => value + 1);
     } catch (requestError) {
       toast.error(requestError.message);
+    } finally {
+      setSaving(false);
     }
+  };
+
+  const edit = (operator) => {
+    setEditingId(operator.id);
+    setForm({
+      name: operator.name || "",
+      email: operator.email || "",
+      phone: operator.phone || "",
+      password: "",
+    });
+  };
+
+  const cancelEdit = () => {
+    setEditingId("");
+    setForm(emptyForm);
   };
 
   const toggleActive = async (operator) => {
@@ -102,30 +132,81 @@ export default function ManageOperators() {
     }
   };
 
-  const viewDetails = async (operator) => {
+  const viewDetails = async (operator, requestPage = 1) => {
+    setDetailsLoading(true);
     try {
-      const result = await apiFetch(`/api/admin/operators/${operator.id}`);
+      const result = await apiFetch(
+        `/api/admin/operators/${operator.id}?page=${requestPage}`
+      );
       setSelected(result);
     } catch (requestError) {
       toast.error(requestError.message);
+    } finally {
+      setDetailsLoading(false);
     }
   };
 
   return (
     <div>
-      <h1 className="text-3xl font-bold">Manage Operators</h1>
-      <form onSubmit={submit} className="mt-6 grid gap-3 rounded-xl border bg-white p-5 md:grid-cols-2">
+      <section className="rounded-3xl bg-gradient-to-r from-green-950 to-emerald-700 p-6 text-white sm:p-8">
+        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-green-100">
+          Administration
+        </p>
+        <h1 className="mt-2 text-3xl font-bold">Manage Operators</h1>
+        <p className="mt-2 text-green-50">
+          Create accounts, maintain operator details, and review assigned work.
+        </p>
+      </section>
+      <form
+        onSubmit={submit}
+        className="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:grid-cols-2 sm:p-6"
+      >
+        <div className="md:col-span-2">
+          <h2 className="text-xl font-semibold">
+            {editingId ? "Update Operator Information" : "Create Operator Account"}
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {editingId
+              ? "Update the operator's name, email, or phone number."
+              : "The operator will sign in with the temporary password and can change it later."}
+          </p>
+        </div>
         {[
           ["name", "Full name", "text"],
           ["email", "Email", "email"],
           ["phone", "Phone", "tel"],
-          ["password", "Temporary password", "password"],
+          ...(!editingId
+            ? [["password", "Temporary password", "password"]]
+            : []),
         ].map(([field, label, type]) => (
           <label key={field} className="block">
             {label}
             <input
               type={type}
-              className="mt-1 w-full rounded border p-2"
+              required
+              minLength={
+                field === "name" ? 2 : field === "password" ? 8 : undefined
+              }
+              pattern={
+                field === "password"
+                  ? "(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9]).{8,}"
+                  : undefined
+              }
+              title={
+                field === "password"
+                  ? "Use at least 8 characters with uppercase, lowercase, and a number."
+                  : undefined
+              }
+              autoComplete={
+                field === "password"
+                  ? "new-password"
+                  : field === "email"
+                    ? "email"
+                    : field === "name"
+                      ? "name"
+                      : "tel"
+              }
+              className="mt-1.5 w-full rounded-xl border border-slate-200 p-3"
               value={form[field]}
               onChange={(event) =>
                 setForm((current) => ({
@@ -136,21 +217,51 @@ export default function ManageOperators() {
             />
           </label>
         ))}
-        <button type="submit" className="rounded bg-primary px-4 py-2 text-primary-foreground">
-          Create Operator
-        </button>
+        <div className="flex flex-wrap gap-3 md:col-span-2">
+          <button
+            type="submit"
+            disabled={saving}
+            className="rounded-xl bg-green-800 px-5 py-3 font-semibold text-white hover:bg-green-900 disabled:opacity-50"
+          >
+            {saving
+              ? "Saving..."
+              : editingId
+                ? "Save Operator Changes"
+                : "Create Operator"}
+          </button>
+          {editingId && (
+            <button
+              type="button"
+              onClick={cancelEdit}
+              className="rounded-xl border border-slate-300 px-5 py-3 font-semibold text-slate-700"
+            >
+              Cancel edit
+            </button>
+          )}
+        </div>
       </form>
 
       <div className="mt-8 space-y-3">
         {operators.map((operator) => (
-          <article key={operator.id} className="rounded-xl border bg-white p-5">
+          <article
+            key={operator.id}
+            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          >
             <div className="flex flex-wrap justify-between gap-3">
               <div>
                 <h2 className="font-semibold">{operator.name}</h2>
                 <p className="text-sm text-muted-foreground">
-                  {operator.email} · {operator.phone || "No phone"} ·{" "}
-                  {operator.active ? "Active" : "Inactive"}
+                  {operator.email} · {operator.phone || "No phone"}
                 </p>
+                <span
+                  className={`mt-2 inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
+                    operator.active
+                      ? "bg-green-50 text-green-800"
+                      : "bg-slate-100 text-slate-700"
+                  }`}
+                >
+                  {operator.active ? "Active" : "Inactive"}
+                </span>
               </div>
               <div className="flex gap-2">
                 <button
@@ -159,6 +270,13 @@ export default function ManageOperators() {
                   className="rounded border px-3 py-2"
                 >
                   Details
+                </button>
+                <button
+                  type="button"
+                  onClick={() => edit(operator)}
+                  className="rounded border px-3 py-2"
+                >
+                  Edit
                 </button>
                 <button type="button" onClick={() => toggleActive(operator)} className="rounded border px-3 py-2">
                   {operator.active ? "Deactivate" : "Activate"}
@@ -217,16 +335,47 @@ export default function ManageOperators() {
             ))}
           </div>
 
-          {selected.recentRequests.length > 0 && (
-            <div className="mt-5 space-y-2">
-              <h3 className="font-semibold">Recent assigned requests</h3>
-              {selected.recentRequests.map((request) => (
-                <p key={request._id} className="rounded border p-3 text-sm">
-                  {request.requestNumber} · {request.status}
-                </p>
-              ))}
-            </div>
-          )}
+          <div className="mt-5">
+            <h3 className="font-semibold">Assigned collection requests</h3>
+            {detailsLoading ? (
+              <p className="mt-3 text-sm text-muted-foreground">
+                Loading assigned requests...
+              </p>
+            ) : selected.assignedRequests.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">
+                This Operator has no assigned requests.
+              </p>
+            ) : (
+              <div className="mt-3 space-y-2">
+                {selected.assignedRequests.map((request) => (
+                  <article
+                    key={request._id}
+                    className="rounded-xl border p-3 text-sm"
+                  >
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <span className="font-semibold">
+                        {request.requestNumber}
+                      </span>
+                      <span>{request.status}</span>
+                    </div>
+                    <p className="mt-1 text-muted-foreground">
+                      {request.pickupAddress} · Preferred{" "}
+                      {new Date(
+                        request.preferredPickupDate
+                      ).toLocaleDateString()}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            )}
+            <Pagination
+              page={selected.pagination?.page || 1}
+              totalPages={selected.pagination?.totalPages}
+              onPageChange={(nextPage) =>
+                viewDetails(selected.operator, nextPage)
+              }
+            />
+          </div>
         </section>
       )}
     </div>

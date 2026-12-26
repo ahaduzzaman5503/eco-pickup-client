@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import Pagination from "@/components/shared/Pagination";
+import { getRequestStatusLabel } from "@/components/dashboard/customer/RequestStatusBadge";
 
 export default function PaymentHistory() {
   const [state, setState] = useState({
@@ -74,7 +75,7 @@ export default function PaymentHistory() {
                   </p>
                 </div>
                 <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-800">
-                  {payment.status}
+                  {getRequestStatusLabel(payment.status)}
                 </span>
               </div>
               <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
@@ -89,9 +90,13 @@ export default function PaymentHistory() {
                   <dd className="mt-1">{payment.method || "Payment gateway"}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">Payment date</dt>
+                  <dt className="text-muted-foreground">
+                    {payment.paidAt ? "Payment date" : "Attempt date"}
+                  </dt>
                   <dd className="mt-1">
-                    {new Date(payment.createdAt).toLocaleString()}
+                    {new Date(
+                      payment.paidAt || payment.createdAt
+                    ).toLocaleString()}
                   </dd>
                 </div>
               </dl>
@@ -141,12 +146,18 @@ export default function PaymentHistory() {
               <dd>{selected.method || "Payment gateway"}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">Payment date</dt>
-              <dd>{new Date(selected.createdAt).toLocaleString()}</dd>
+              <dt className="text-muted-foreground">
+                {selected.paidAt ? "Payment date" : "Attempt date"}
+              </dt>
+              <dd>
+                {new Date(
+                  selected.paidAt || selected.createdAt
+                ).toLocaleString()}
+              </dd>
             </div>
             <div>
               <dt className="text-muted-foreground">Status</dt>
-              <dd>{selected.status}</dd>
+              <dd>{getRequestStatusLabel(selected.status)}</dd>
             </div>
             {selected.request && (
               <div>

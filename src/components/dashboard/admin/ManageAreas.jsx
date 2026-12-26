@@ -77,8 +77,24 @@ export default function ManageAreas() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold">Manage Service Areas</h1>
-      <form onSubmit={submit} className="mt-6 grid gap-3 rounded-xl border bg-white p-5 md:grid-cols-2">
+      <section className="rounded-3xl bg-gradient-to-r from-green-950 to-emerald-700 p-6 text-white sm:p-8">
+        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-green-100">
+          Administration
+        </p>
+        <h1 className="mt-2 text-3xl font-bold">Manage Service Areas</h1>
+        <p className="mt-2 text-green-50">
+          Define where customers can request collection and keep area availability current.
+        </p>
+      </section>
+      <form
+        onSubmit={submit}
+        className="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:grid-cols-2 sm:p-6"
+      >
+        <div className="md:col-span-2">
+          <h2 className="text-xl font-semibold">
+            {editingId ? "Update Service Area" : "Create Service Area"}
+          </h2>
+        </div>
         {[
           ["name", "Area name"],
           ["city", "City or district"],
@@ -86,7 +102,10 @@ export default function ManageAreas() {
           <label key={field} className="block">
             {label}
             <input
-              className="mt-1 w-full rounded border p-2"
+              required
+              minLength={2}
+              maxLength={100}
+              className="mt-1.5 w-full rounded-xl border border-slate-200 p-3"
               value={form[field]}
               onChange={(event) =>
                 setForm((current) => ({
@@ -100,7 +119,10 @@ export default function ManageAreas() {
         <label className="block md:col-span-2">
           Description
           <textarea
-            className="mt-1 w-full rounded border p-2"
+            required
+            minLength={5}
+            maxLength={1000}
+            className="mt-1.5 w-full rounded-xl border border-slate-200 p-3"
             value={form.description}
             onChange={(event) =>
               setForm((current) => ({
@@ -123,20 +145,58 @@ export default function ManageAreas() {
           />
           <span className="ml-2">Active</span>
         </label>
-        <button type="submit" className="rounded bg-primary px-4 py-2 text-primary-foreground">
-          {editingId ? "Update Area" : "Create Area"}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="submit"
+            className="rounded-xl bg-green-800 px-5 py-3 font-semibold text-white hover:bg-green-900"
+          >
+            {editingId ? "Save Area Changes" : "Create Service Area"}
+          </button>
+          {editingId && (
+            <button
+              type="button"
+              onClick={() => {
+                setForm(emptyForm);
+                setEditingId("");
+              }}
+              className="rounded-xl border px-5 py-3 font-semibold"
+            >
+              Cancel edit
+            </button>
+          )}
+        </div>
       </form>
 
-      <div className="mt-8 space-y-3">
-        {areas.map((area) => (
-          <article key={area._id} className="rounded-xl border bg-white p-5">
+      <div className="mt-8 space-y-4">
+        {areas.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600">
+            No service areas yet. Create an active area to accept customer pickup requests.
+          </p>
+        ) : areas.map((area) => (
+          <article
+            key={area._id}
+            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          >
             <div className="flex flex-wrap justify-between gap-3">
               <div>
-                <h2 className="font-semibold">{area.name}</h2>
-                <p className="text-sm text-muted-foreground">
-                  {area.city} · {area.active ? "Active" : "Inactive"}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-semibold">{area.name}</h2>
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      area.active
+                        ? "bg-green-50 text-green-800"
+                        : "bg-slate-100 text-slate-700"
+                    }`}
+                  >
+                    {area.active ? "Active" : "Inactive"}
+                  </span>
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">{area.city}</p>
+                {area.description && (
+                  <p className="mt-2 text-sm text-slate-700">
+                    {area.description}
+                  </p>
+                )}
               </div>
               <div className="flex gap-2">
                 <button type="button" onClick={() => edit(area)} className="rounded border px-3 py-2">
