@@ -5,6 +5,9 @@ import Link from "next/link";
 import { toast } from "react-toastify";
 import { apiFetch } from "@/lib/api";
 import Pagination from "@/components/shared/Pagination";
+import RequestStatusBadge, {
+  getRequestStatusLabel,
+} from "@/components/dashboard/customer/RequestStatusBadge";
 
 export default function MyRequests() {
   const [search, setSearch] = useState("");
@@ -104,7 +107,7 @@ export default function MyRequests() {
             "CANCELLED",
           ].map((item) => (
             <option key={item} value={item}>
-              {item}
+              {getRequestStatusLabel(item)}
             </option>
           ))}
         </select>
@@ -121,7 +124,11 @@ export default function MyRequests() {
         </select>
       </div>
 
-      {!state.error && state.requests.length === 0 ? (
+      {state.error ? (
+        <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
+          {state.error}
+        </p>
+      ) : state.requests.length === 0 ? (
         <p className="mt-6 rounded border border-dashed p-6 text-muted-foreground">
           No collection requests found.
         </p>
@@ -133,11 +140,11 @@ export default function MyRequests() {
                 <div>
                   <h2 className="font-semibold">{request.requestNumber}</h2>
                   <p className="text-sm text-muted-foreground">
-                    {new Date(request.createdAt).toLocaleDateString()} ·{" "}
-                    {request.status}
+                    {new Date(request.createdAt).toLocaleDateString()}
                   </p>
                 </div>
                 <div className="flex gap-2">
+                  <RequestStatusBadge status={request.status} />
                   <Link
                     href={`/dashboard/requests/${request._id}`}
                     className="rounded border px-3 py-2 text-sm"

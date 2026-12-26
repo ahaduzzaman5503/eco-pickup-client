@@ -64,11 +64,37 @@ export default function PaymentHistory() {
         <div className="mt-6 space-y-3">
           {state.payments.map((payment) => (
             <article key={payment._id} className="rounded-xl border bg-white p-5">
-              <p className="font-semibold">{payment.transactionId}</p>
-              <p className="text-sm text-muted-foreground">
-                ৳{payment.amount} · {payment.method || "Payment gateway"} ·{" "}
-                {payment.status}
-              </p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="font-semibold">
+                    {payment.requestNumber || "Collection request"}
+                  </p>
+                  <p className="mt-1 break-all text-sm text-muted-foreground">
+                    Transaction ID: {payment.transactionId}
+                  </p>
+                </div>
+                <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-800">
+                  {payment.status}
+                </span>
+              </div>
+              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+                <div>
+                  <dt className="text-muted-foreground">Amount</dt>
+                  <dd className="mt-1 font-semibold">
+                    ৳{Number(payment.amount).toFixed(2)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Method</dt>
+                  <dd className="mt-1">{payment.method || "Payment gateway"}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Payment date</dt>
+                  <dd className="mt-1">
+                    {new Date(payment.createdAt).toLocaleString()}
+                  </dd>
+                </div>
+              </dl>
               <button
                 type="button"
                 onClick={() => viewDetails(payment)}
@@ -107,8 +133,12 @@ export default function PaymentHistory() {
             <div>
               <dt className="text-muted-foreground">Amount</dt>
               <dd>
-                {selected.currency} {selected.amount}
+                {selected.currency} {Number(selected.amount).toFixed(2)}
               </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Payment method</dt>
+              <dd>{selected.method || "Payment gateway"}</dd>
             </div>
             <div>
               <dt className="text-muted-foreground">Payment date</dt>

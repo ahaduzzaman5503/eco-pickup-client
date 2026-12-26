@@ -34,6 +34,33 @@ const benefits = [
   },
 ];
 
+const journeySteps = [
+  {
+    number: "01",
+    icon: Recycle,
+    title: "Choose waste",
+    text: "Pick the active categories you want collected.",
+  },
+  {
+    number: "02",
+    icon: CalendarCheck,
+    title: "Set pickup",
+    text: "Add your address and choose a convenient time.",
+  },
+  {
+    number: "03",
+    icon: Truck,
+    title: "Track progress",
+    text: "Follow your request through each collection stage.",
+  },
+  {
+    number: "04",
+    icon: Leaf,
+    title: "View recycling",
+    text: "See the recorded processing results after collection.",
+  },
+];
+
 export default function ServicesPage() {
   return (
     <main className="overflow-hidden">
@@ -41,23 +68,23 @@ export default function ServicesPage() {
         <div className="absolute -right-28 -top-28 h-96 w-96 rounded-full bg-emerald-400/20 blur-3xl" />
         <div className="absolute -bottom-48 left-1/3 h-96 w-96 rounded-full bg-lime-300/10 blur-3xl" />
 
-        <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1fr_.8fr] lg:px-8 lg:py-28">
+        <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_.8fr] lg:px-8 lg:py-20">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-lime-300">
               <Sparkles className="h-4 w-4" />
               Collection services
             </span>
-            <h1 className="mt-7 max-w-3xl text-4xl font-black leading-tight sm:text-6xl">
+            <h1 className="mt-7 max-w-3xl text-balance text-4xl font-black leading-tight tracking-tight sm:text-6xl">
               Waste pickup designed around your needs.
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-emerald-100/75">
-              Select active waste categories, enter estimated quantities, and
-              submit a pickup request through one simple, transparent workflow.
+              Choose the materials you need collected, schedule a convenient
+              pickup, and follow your request from collection to recycling.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href="/login"
-                className="inline-flex items-center gap-2 rounded-full bg-lime-300 px-5 py-3 text-sm font-bold text-green-950 transition hover:-translate-y-1 hover:bg-lime-200"
+                className="inline-flex items-center gap-2 rounded-full bg-lime-300 px-5 py-3 text-sm font-bold text-green-950 shadow-lg shadow-black/10 transition hover:-translate-y-1 hover:bg-lime-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime-200"
               >
                 Request a Pickup
                 <ArrowRight className="h-4 w-4" />
@@ -69,22 +96,26 @@ export default function ServicesPage() {
                 Browse Categories
               </a>
             </div>
+            <p className="mt-4 flex items-center gap-2 text-sm text-emerald-100/70">
+              <ShieldCheck aria-hidden="true" className="h-4 w-4 text-lime-300" />
+              Sign in as a Customer to schedule a pickup.
+            </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            {[
-              ["01", "Choose waste", "Select multiple active categories."],
-              ["02", "Set pickup", "Add address, date, and time slot."],
-              ["03", "Track progress", "Follow every request status."],
-              ["04", "View recycling", "See recorded processing results."],
-            ].map(([number, title, text]) => (
+            {journeySteps.map(({ number, icon: Icon, title, text }) => (
               <article
                 key={number}
-                className="rounded-3xl border border-white/10 bg-white/[0.07] p-5 backdrop-blur"
+                className="rounded-3xl border border-white/10 bg-white/[0.07] p-5 shadow-lg shadow-black/5 backdrop-blur transition hover:-translate-y-1 hover:bg-white/[0.1]"
               >
-                <span className="text-3xl font-black text-lime-300">{number}</span>
-                <h2 className="mt-5 font-bold">{title}</h2>
-                <p className="mt-2 text-sm leading-6 text-emerald-100/65">
+                <div className="flex items-center justify-between">
+                  <span className="text-2xl font-black text-lime-300">{number}</span>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-lime-300/15 text-lime-300">
+                    <Icon aria-hidden="true" className="h-5 w-5" />
+                  </span>
+                </div>
+                <h2 className="mt-4 font-bold">{title}</h2>
+                <p className="mt-2 text-sm leading-6 text-emerald-100/75">
                   {text}
                 </p>
               </article>
@@ -99,11 +130,11 @@ export default function ServicesPage() {
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
               What you receive
             </p>
-            <h2 className="mt-3 text-3xl font-black text-green-950 sm:text-4xl">
+            <h2 className="mt-3 text-balance text-3xl font-black tracking-tight text-green-950 sm:text-4xl">
               One service flow, from request to recycling.
             </h2>
           </div>
-          <p className="max-w-2xl text-green-950/65 lg:justify-self-end">
+          <p className="max-w-2xl text-base leading-7 text-green-950/65 lg:justify-self-end">
             EcoPickup uses the active waste categories managed by Admin. Every
             category keeps its current price and accepted-waste information,
             while existing collection requests retain their saved details.
@@ -114,7 +145,7 @@ export default function ServicesPage() {
           {benefits.map(({ icon: Icon, title, text }) => (
             <article
               key={title}
-              className="rounded-3xl border border-green-950/10 bg-white p-6 shadow-sm"
+              className="rounded-3xl border border-green-950/10 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
             >
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-lime-300 to-emerald-500 text-green-950">
                 <Icon className="h-6 w-6" />
@@ -136,12 +167,12 @@ export default function ServicesPage() {
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
                 Available now
               </p>
-              <h2 className="mt-3 text-3xl font-black text-green-950 sm:text-4xl">
+              <h2 className="mt-3 text-balance text-3xl font-black tracking-tight text-green-950 sm:text-4xl">
                 Active waste collection services
               </h2>
               <p className="mt-3 max-w-2xl text-green-950/60">
-                These categories come directly from the Admin-managed MongoDB
-                collection. Only active categories are shown.
+                Browse the collection options currently available in your area.
+                Services are based on active waste categories managed by EcoPickup.
               </p>
             </div>
             <Link
@@ -170,7 +201,7 @@ export default function ServicesPage() {
                   Start a collection request
                 </span>
               </div>
-              <h2 className="mt-4 text-3xl font-black sm:text-4xl">
+              <h2 className="mt-4 text-balance text-3xl font-black tracking-tight sm:text-4xl">
                 Schedule responsible waste pickup today.
               </h2>
               <p className="mt-4 max-w-2xl text-emerald-100/70">

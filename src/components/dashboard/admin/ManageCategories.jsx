@@ -112,6 +112,7 @@ export default function ManageCategories() {
             <input
               type={type}
               className="mt-1 w-full rounded border p-2"
+              required={field === "acceptedWasteExamples"}
               value={form[field]}
               onChange={(event) =>
                 setForm((current) => ({
@@ -120,6 +121,11 @@ export default function ManageCategories() {
                 }))
               }
             />
+            {field === "acceptedWasteExamples" && (
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Enter at least one example; separate multiple examples with commas.
+              </span>
+            )}
           </label>
         ))}
         <label className="block">

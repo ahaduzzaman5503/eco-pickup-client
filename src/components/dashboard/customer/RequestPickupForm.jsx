@@ -19,6 +19,8 @@ export default function RequestPickupForm() {
   const [categories, setCategories] = useState([]);
   const [areas, setAreas] = useState([]);
   const [selected, setSelected] = useState([]);
+  const [optionsLoading, setOptionsLoading] = useState(true);
+  const [optionsError, setOptionsError] = useState("");
   const [pickup, setPickup] = useState({
     pickupAddress: "",
     areaId: "",
@@ -37,7 +39,11 @@ export default function RequestPickupForm() {
         setCategories(categoryResult.categories || []);
         setAreas(areaResult.areas || []);
       })
-      .catch((requestError) => toast.error(requestError.message));
+      .catch((requestError) => {
+        setOptionsError(requestError.message);
+        toast.error(requestError.message);
+      })
+      .finally(() => setOptionsLoading(false));
   }, []);
 
   const toggleCategory = (categoryId) => {
@@ -76,6 +82,12 @@ export default function RequestPickupForm() {
       }, 0),
     [categories, selected]
   );
+  const selectedArea = areas.find((area) => area.id === pickup.areaId);
+  const invalidWeight = selected.some((item) => {
+    const weight = Number(item.estimatedWeight);
+    return !Number.isFinite(weight) || weight <= 0;
+  });
+  const minPickupDate = new Date().toISOString().slice(0, 10);
 
   const submit = async () => {
     setLoading(true);
@@ -92,7 +104,11 @@ export default function RequestPickupForm() {
           ...pickup,
         },
       });
-      toast.success("Pickup request submitted successfully.");
+      toast.success(
+        result.request?.requestNumber
+          ? `Request ${result.request.requestNumber} submitted successfully.`
+          : "Pickup request submitted successfully."
+      );
       router.push(`/dashboard/requests/${result.request._id}`);
       router.refresh();
     } catch (requestError) {
@@ -104,14 +120,53 @@ export default function RequestPickupForm() {
   return (
     <div className="mx-auto max-w-3xl rounded-xl border bg-white p-5 sm:p-8">
       <h1 className="text-3xl font-bold">Request Waste Pickup</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Step {step} of 4</p>
+      <p className="mt-2 text-sm text-muted-foreground">Step {step} of 5</p>
+      <ol
+        aria-label="Pickup request steps"
+        className="mt-4 grid grid-cols-5 gap-2 text-center text-xs"
+      >
+        {["Categories", "Quantity", "Pickup", "Review", "Submit"].map(
+          (label, index) => (
+            <li
+              key={label}
+              aria-current={step === index + 1 ? "step" : undefined}
+              className={`rounded-lg px-2 py-2 ${
+                step === index + 1
+                  ? "bg-green-700 font-semibold text-white"
+                  : "bg-green-50 text-green-900"
+              }`}
+            >
+              {index + 1}. {label}
+            </li>
+          )
+        )}
+      </ol>
 
       {step === 1 && (
         <section className="mt-6">
           <h2 className="text-xl font-semibold">Select Waste Categories</h2>
+          {optionsLoading && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              Loading available categories and service areas...
+            </p>
+          )}
+          {optionsError && (
+            <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+              {optionsError}
+            </p>
+          )}
+          {!optionsLoading && !optionsError && categories.length === 0 && (
+            <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+              No active waste categories are available right now. Please check
+              back later.
+            </p>
+          )}
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {categories.map((category) => (
-              <label key={category.id} className="rounded border p-4">
+              <label
+                key={category.id}
+                className="cursor-pointer rounded-xl border p-4 transition hover:border-green-700"
+              >
                 <input
                   type="checkbox"
                   checked={selected.some((item) => item.categoryId === category.id)}
@@ -119,14 +174,24 @@ export default function RequestPickupForm() {
                 />
                 <span className="ml-2 font-medium">{category.name}</span>
                 <span className="block text-sm text-muted-foreground">
-                  ৳{category.pricePerKg} per kg
+                  ৳{Number(category.pricePerKg || 0).toFixed(2)} per kg
                 </span>
+                {category.description && (
+                  <span className="mt-2 block text-sm text-muted-foreground">
+                    {category.description}
+                  </span>
+                )}
               </label>
             ))}
           </div>
           <button
             type="button"
-            disabled={selected.length === 0}
+            disabled={
+              selected.length === 0 ||
+              optionsLoading ||
+              Boolean(optionsError) ||
+              categories.length === 0
+            }
             onClick={() => setStep(2)}
             className="mt-6 rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
           >
@@ -198,7 +263,7 @@ export default function RequestPickupForm() {
             </button>
             <button
               type="button"
-              disabled={selected.some((item) => !item.estimatedWeight)}
+              disabled={invalidWeight}
               onClick={() => setStep(3)}
               className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
             >
@@ -227,6 +292,11 @@ export default function RequestPickupForm() {
             </label>
             <label className="block">
               Service area
+              {!optionsLoading && areas.length === 0 && (
+                <span className="mt-1 block text-sm text-amber-800">
+                  No active service areas are available. Please try again later.
+                </span>
+              )}
               <select
                 className="mt-1 w-full rounded border p-2"
                 value={pickup.areaId}
@@ -249,6 +319,7 @@ export default function RequestPickupForm() {
               Preferred date
               <input
                 type="date"
+                min={minPickupDate}
                 className="mt-1 w-full rounded border p-2"
                 value={pickup.preferredPickupDate}
                 onChange={(event) =>
@@ -294,9 +365,11 @@ export default function RequestPickupForm() {
             <button
               type="button"
               disabled={
-                !pickup.pickupAddress ||
+                !pickup.pickupAddress.trim() ||
                 !pickup.areaId ||
+                !selectedArea ||
                 !pickup.preferredPickupDate ||
+                pickup.preferredPickupDate < minPickupDate ||
                 !pickup.preferredTimeSlot
               }
               onClick={() => setStep(4)}
@@ -317,21 +390,106 @@ export default function RequestPickupForm() {
                 (current) => current.id === item.categoryId
               );
               return (
-                <div key={item.categoryId} className="rounded border p-3">
-                  {category?.name}: {item.estimatedWeight} kg × ৳
-                  {category?.pricePerKg}
+                <div
+                  key={item.categoryId}
+                  className="flex flex-wrap justify-between gap-2 rounded-xl border p-4"
+                >
+                  <div>
+                    <p className="font-semibold">{category?.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {item.estimatedWeight} kg × ৳
+                      {Number(category?.pricePerKg || 0).toFixed(2)} per kg
+                    </p>
+                  </div>
+                  <p className="font-semibold">
+                    ৳
+                    {(
+                      Number(item.estimatedWeight) *
+                      Number(category?.pricePerKg || 0)
+                    ).toFixed(2)}
+                  </p>
                 </div>
               );
             })}
-            <p className="text-lg font-semibold">Estimated fee: ৳{estimatedFee}</p>
-            <p>{pickup.pickupAddress}</p>
-            <p>
-              {pickup.preferredPickupDate} · {pickup.preferredTimeSlot}
+            <p className="text-lg font-semibold">
+              Estimated collection fee: ৳{estimatedFee.toFixed(2)}
             </p>
+            <div className="rounded-xl bg-green-50 p-4">
+              <h3 className="font-semibold">Pickup details</h3>
+              <p className="mt-2">{pickup.pickupAddress}</p>
+              <p className="text-sm text-muted-foreground">
+                {selectedArea
+                  ? `${selectedArea.name}, ${selectedArea.city}`
+                  : "Service area"}
+              </p>
+              <p className="mt-1">
+                {new Date(
+                  `${pickup.preferredPickupDate}T00:00:00`
+                ).toLocaleDateString()}{" "}
+                · {pickup.preferredTimeSlot}
+              </p>
+              {pickup.instructions.trim() && (
+                <p className="mt-2 text-sm">
+                  Instructions: {pickup.instructions}
+                </p>
+              )}
+            </div>
           </div>
           <div className="mt-6 flex gap-3">
             <button type="button" onClick={() => setStep(3)} className="rounded border px-4 py-2">
               Back
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep(5)}
+              className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
+            >
+              Continue to Submit
+            </button>
+          </div>
+        </section>
+      )}
+
+      {step === 5 && (
+        <section className="mt-6">
+          <h2 className="text-xl font-semibold">Confirm and Submit</h2>
+          <div className="mt-4 rounded-xl border border-green-950/10 bg-green-50 p-5">
+            <p className="font-semibold">
+              Your estimated collection fee is ৳{estimatedFee.toFixed(2)}.
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              This request will be sent to the Admin for review. The final fee
+              may change based on the actual collected weight. You cannot
+              approve the request or assign an Operator yourself.
+            </p>
+            <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-muted-foreground">Pickup location</dt>
+                <dd className="mt-1 font-medium">
+                  {pickup.pickupAddress}
+                  {selectedArea
+                    ? `, ${selectedArea.name}, ${selectedArea.city}`
+                    : ""}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Preferred pickup</dt>
+                <dd className="mt-1 font-medium">
+                  {new Date(
+                    `${pickup.preferredPickupDate}T00:00:00`
+                  ).toLocaleDateString()}{" "}
+                  · {pickup.preferredTimeSlot}
+                </dd>
+              </div>
+            </dl>
+          </div>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => setStep(4)}
+              className="rounded border px-4 py-2"
+            >
+              Back to Review
             </button>
             <button
               type="button"

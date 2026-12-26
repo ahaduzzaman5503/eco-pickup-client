@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
+import RequestStatusBadge from "@/components/dashboard/customer/RequestStatusBadge";
 
 export default function CustomerOverview() {
   const [state, setState] = useState({
@@ -10,6 +11,7 @@ export default function CustomerOverview() {
     error: "",
     stats: null,
     recentRequests: [],
+    statusOverview: [],
   });
 
   useEffect(() => {
@@ -22,6 +24,7 @@ export default function CustomerOverview() {
             error: "",
             stats: result.stats,
             recentRequests: result.recentRequests || [],
+            statusOverview: result.statusOverview || [],
           });
         }
       })
@@ -32,6 +35,7 @@ export default function CustomerOverview() {
             error: error.message,
             stats: null,
             recentRequests: [],
+            statusOverview: [],
           });
         }
       });
@@ -49,7 +53,7 @@ export default function CustomerOverview() {
     ["Scheduled Pickups", state.stats.scheduledPickups],
     ["Completed Collections", state.stats.completedCollections],
     ["Waste Collected (kg)", state.stats.totalWasteCollected],
-    ["Amount Paid", `৳${state.stats.totalAmountPaid}`],
+    ["Amount Paid", `৳${Number(state.stats.totalAmountPaid).toFixed(2)}`],
   ];
 
   return (
@@ -79,6 +83,27 @@ export default function CustomerOverview() {
       </div>
 
       <section className="mt-8 rounded-xl border bg-white p-5">
+        <h2 className="text-xl font-semibold">Request Status Overview</h2>
+        {state.statusOverview.length === 0 ? (
+          <p className="mt-3 text-muted-foreground">
+            Request statuses will appear here after you submit a pickup request.
+          </p>
+        ) : (
+          <div className="mt-4 flex flex-wrap gap-3">
+            {state.statusOverview.map(({ status, count }) => (
+              <div
+                key={status}
+                className="flex items-center gap-3 rounded-xl border border-green-950/10 px-4 py-3"
+              >
+                <RequestStatusBadge status={status} />
+                <span className="text-sm font-bold text-green-950">{count}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-8 rounded-xl border bg-white p-5">
         <h2 className="text-xl font-semibold">Recent Collection Requests</h2>
         {state.recentRequests.length === 0 ? (
           <p className="mt-3 text-muted-foreground">No collection requests yet.</p>
@@ -91,7 +116,7 @@ export default function CustomerOverview() {
                 className="flex flex-wrap justify-between gap-2 rounded border p-3"
               >
                 <span className="font-medium">{request.requestNumber}</span>
-                <span className="text-sm">{request.status}</span>
+                <RequestStatusBadge status={request.status} />
               </Link>
             ))}
           </div>

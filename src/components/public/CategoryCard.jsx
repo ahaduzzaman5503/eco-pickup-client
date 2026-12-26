@@ -30,11 +30,27 @@ export default function CategoryCard({ category }) {
           <p className="mt-2 text-sm leading-6 text-green-950/60">
             {category.description}
           </p>
-          {category.acceptedWasteExamples?.length > 0 && (
-            <p className="mt-4 text-xs leading-5 text-green-950/55">
-              Examples: {category.acceptedWasteExamples.join(", ")}
+          <div className="mt-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-green-950/50">
+              Accepted waste
             </p>
-          )}
+            {category.acceptedWasteExamples?.length > 0 ? (
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {category.acceptedWasteExamples.map((item, index) => (
+                  <li
+                    key={`${category.id}-${index}-${item}`}
+                    className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-950/70"
+                  >
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-xs leading-5 text-green-950/55">
+                No accepted examples have been added yet.
+              </p>
+            )}
+          </div>
           {category.pricePerKg !== undefined && (
             <div className="mt-5 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">
               <BadgeDollarSign className="h-4 w-4" />
@@ -93,19 +109,26 @@ export default function CategoryCard({ category }) {
                 {category.description}
               </p>
 
-              {category.acceptedWasteExamples?.length > 0 && (
-                <div className="mt-6 rounded-2xl bg-green-50 p-5">
-                  <h3 className="font-bold text-green-950">Accepted waste examples</h3>
+              <div className="mt-6 rounded-2xl bg-green-50 p-5">
+                <h3 className="font-bold text-green-950">Accepted waste examples</h3>
+                {category.acceptedWasteExamples?.length > 0 ? (
                   <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {category.acceptedWasteExamples.map((item) => (
-                      <li key={item} className="flex items-center gap-2 text-sm text-green-950/70">
+                    {category.acceptedWasteExamples.map((item, index) => (
+                      <li
+                        key={`${category.id}-${index}-${item}`}
+                        className="flex items-center gap-2 text-sm text-green-950/70"
+                      >
                         <Leaf className="h-4 w-4 text-emerald-600" />
                         {item}
                       </li>
                     ))}
                   </ul>
-                </div>
-              )}
+                ) : (
+                  <p className="mt-3 text-sm text-green-950/60">
+                    No accepted examples have been added yet.
+                  </p>
+                )}
+              </div>
 
               {category.pricePerKg !== undefined && (
                 <div className="mt-6 flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-5">
