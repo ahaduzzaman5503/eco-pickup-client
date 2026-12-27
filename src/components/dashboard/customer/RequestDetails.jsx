@@ -65,7 +65,7 @@ export default function RequestDetails() {
     if (paying) return;
     setPaying(true);
     try {
-      const result = await apiFetch("/api/customer/payments/create-session", {
+      const result = await apiFetch("/api/payments/create-checkout-session", {
         method: "POST",
         body: { requestId: request._id },
       });

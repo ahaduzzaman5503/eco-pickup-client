@@ -15,7 +15,7 @@ export default function PaymentResult({ sessionId }) {
     let cancelled = false;
     let timer;
     apiFetch(
-      `/api/customer/payments/session/${encodeURIComponent(sessionId)}`
+      `/api/payments/session/${encodeURIComponent(sessionId)}`
     )
       .then((response) => {
         if (!cancelled) {

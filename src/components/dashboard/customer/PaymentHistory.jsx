@@ -17,7 +17,7 @@ export default function PaymentHistory() {
 
   useEffect(() => {
     let cancelled = false;
-    apiFetch(`/api/customer/payments?page=${page}`)
+    apiFetch(`/api/payments/my-payments?page=${page}`)
       .then((result) => {
         if (!cancelled) {
           setState({
@@ -59,7 +59,7 @@ export default function PaymentHistory() {
 
   const viewDetails = async (payment) => {
     try {
-      const result = await apiFetch(`/api/customer/payments/${payment._id}`);
+      const result = await apiFetch(`/api/payments/${payment._id}`);
       setSelected(result.payment);
     } catch (error) {
       setState((current) => ({ ...current, error: error.message }));
@@ -147,6 +147,12 @@ export default function PaymentHistory() {
               <dt className="text-muted-foreground">Transaction ID</dt>
               <dd>{selected.transactionId}</dd>
             </div>
+            {selected.paymentIntentId && (
+              <div>
+                <dt className="text-muted-foreground">Payment Intent ID</dt>
+                <dd className="break-all">{selected.paymentIntentId}</dd>
+              </div>
+            )}
             <div>
               <dt className="text-muted-foreground">Amount</dt>
               <dd>
