@@ -1,5 +1,5 @@
 import ProfileForm from "@/components/dashboard/customer/ProfileForm";
 
 export default function CustomerProfilePage() {
-  return <ProfileForm />;
+  return <ProfileForm role="customer" />;
 }
