@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { LoaderCircle } from "lucide-react";
+import { toast } from "react-toastify";
 import { apiFetch } from "@/lib/api";
 import RequestStatusBadge, {
   getRequestStatusLabel,
@@ -24,6 +26,7 @@ export default function RequestDetails() {
     error: "",
     request: null,
   });
+  const [paying, setPaying] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,7 +46,15 @@ export default function RequestDetails() {
     };
   }, [params.id]);
 
-  if (state.loading) return <p>Loading request...</p>;
+  if (state.loading) {
+    return (
+      <div className="space-y-4" aria-label="Loading collection request">
+        <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
+        <div className="h-48 animate-pulse rounded-xl bg-slate-100" />
+        <div className="h-64 animate-pulse rounded-xl bg-slate-100" />
+      </div>
+    );
+  }
   if (state.error) return <p className="text-red-600">{state.error}</p>;
 
   const request = state.request;
@@ -51,6 +62,8 @@ export default function RequestDetails() {
   const isTerminal = ["REJECTED", "CANCELLED"].includes(request.status);
 
   const payNow = async () => {
+    if (paying) return;
+    setPaying(true);
     try {
       const result = await apiFetch("/api/customer/payments/create-session", {
         method: "POST",
@@ -58,7 +71,9 @@ export default function RequestDetails() {
       });
       window.location.assign(result.url);
     } catch (error) {
-      setState((current) => ({ ...current, error: error.message }));
+      toast.error(error.message);
+    } finally {
+      setPaying(false);
     }
   };
 
@@ -174,10 +189,12 @@ export default function RequestDetails() {
           {request.status === "AWAITING_PAYMENT" && (
             <button
               type="button"
+              disabled={paying}
               onClick={payNow}
-              className="mt-4 rounded bg-primary px-4 py-2 text-primary-foreground"
+              className="mt-4 inline-flex items-center gap-2 rounded bg-primary px-4 py-2 text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Pay Now
+              {paying && <LoaderCircle className="h-4 w-4 animate-spin" />}
+              {paying ? "Preparing secure payment..." : "Pay Now"}
             </button>
           )}
         </article>

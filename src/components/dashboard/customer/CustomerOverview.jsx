@@ -44,7 +44,23 @@ export default function CustomerOverview() {
     };
   }, []);
 
-  if (state.loading) return <p>Loading dashboard...</p>;
+  if (state.loading) {
+    return (
+      <div className="space-y-6" aria-label="Loading customer dashboard">
+        <div className="h-10 w-64 animate-pulse rounded bg-slate-100" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div
+              key={index}
+              className="h-24 animate-pulse rounded-xl bg-slate-100"
+            />
+          ))}
+        </div>
+        <div className="h-56 animate-pulse rounded-xl bg-slate-100" />
+        <div className="h-64 animate-pulse rounded-xl bg-slate-100" />
+      </div>
+    );
+  }
   if (state.error) return <p className="text-red-600">{state.error}</p>;
 
   const cards = [

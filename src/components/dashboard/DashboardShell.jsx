@@ -225,6 +225,7 @@ export default function DashboardShell({ role, children }) {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [notificationError, setNotificationError] = useState("");
+  const [notificationsLoading, setNotificationsLoading] = useState(true);
   const { data: session } = authClient.useSession();
   const user = session?.user;
 
@@ -236,6 +237,9 @@ export default function DashboardShell({ role, children }) {
       })
       .catch((error) => {
         if (!cancelled) setNotificationError(error.message);
+      })
+      .finally(() => {
+        if (!cancelled) setNotificationsLoading(false);
       });
 
     return () => {
@@ -349,13 +353,23 @@ export default function DashboardShell({ role, children }) {
                     </span>
                   </div>
 
-                  {notificationError && (
+                  {notificationsLoading ? (
+                    <div
+                      aria-label="Loading notifications"
+                      className="space-y-2 p-1"
+                    >
+                      {[0, 1, 2].map((item) => (
+                        <div
+                          key={item}
+                          className="h-16 animate-pulse rounded-xl bg-slate-100"
+                        />
+                      ))}
+                    </div>
+                  ) : notificationError ? (
                     <p className="mb-2 rounded-xl bg-red-50 p-3 text-xs text-red-600">
                       {notificationError}
                     </p>
-                  )}
-
-                  {notifications.length === 0 ? (
+                  ) : notifications.length === 0 ? (
                     <p className="rounded-xl bg-green-50 p-4 text-sm text-green-900/60">
                       No updates yet.
                     </p>

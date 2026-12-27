@@ -136,6 +136,7 @@ export default function LoginPage() {
                       type="email"
                       placeholder="you@example.com"
                       required
+                      maxLength={254}
                       autoComplete="email"
                       value={form.email}
                       onChange={(event) =>
@@ -159,6 +160,7 @@ export default function LoginPage() {
                       type={showPassword ? "text" : "password"}
                       placeholder="Enter your password"
                       required
+                      maxLength={128}
                       autoComplete="current-password"
                       value={form.password}
                       onChange={(event) =>

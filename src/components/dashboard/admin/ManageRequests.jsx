@@ -17,6 +17,7 @@ export default function ManageRequests() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("");
+  const [sort, setSort] = useState("newest");
   const [requests, setRequests] = useState([]);
   const [operators, setOperators] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -36,6 +37,7 @@ export default function ManageRequests() {
     if (search) params.set("search", search);
     if (status) params.set("status", status);
     if (paymentStatus) params.set("paymentStatus", paymentStatus);
+    params.set("sort", sort);
     params.set("page", String(page));
 
     Promise.all([
@@ -61,7 +63,7 @@ export default function ManageRequests() {
     return () => {
       cancelled = true;
     };
-  }, [attempt, page, paymentStatus, search, status]);
+  }, [attempt, page, paymentStatus, search, sort, status]);
 
   const performAction = async (request, callback, successMessage) => {
     setActionId(request._id);
@@ -161,8 +163,9 @@ export default function ManageRequests() {
   return (
     <div>
       <h1 className="text-3xl font-bold">Manage Collection Requests</h1>
-      <div className="mt-6 grid gap-3 md:grid-cols-3">
+      <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <input
+          maxLength={100}
           className="rounded border p-2"
           placeholder="Search request or customer"
           value={search}
@@ -216,6 +219,24 @@ export default function ManageRequests() {
               {formatStatus(item)}
             </option>
           ))}
+        </select>
+        <select
+          aria-label="Sort collection requests"
+          className="rounded border p-2"
+          value={sort}
+          onChange={(event) => {
+            setLoading(true);
+            setError("");
+            setPage(1);
+            setSort(event.target.value);
+          }}
+        >
+          <option value="newest">Newest requests</option>
+          <option value="oldest">Oldest requests</option>
+          <option value="pickup_soonest">Pickup date: soonest</option>
+          <option value="pickup_latest">Pickup date: latest</option>
+          <option value="request_asc">Request number: A–Z</option>
+          <option value="request_desc">Request number: Z–A</option>
         </select>
       </div>
 

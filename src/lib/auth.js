@@ -16,6 +16,9 @@ if (!globalForMongo._ecoPickupMongoClient) {
 const client = globalForMongo._ecoPickupMongoClient;
 const db = client.db(process.env.MONGODB_DB || "ecopickup");
 const isHttps = (process.env.BETTER_AUTH_URL || "").startsWith("https://");
+const authOrigin = process.env.BETTER_AUTH_URL
+  ? new URL(process.env.BETTER_AUTH_URL).origin
+  : undefined;
 
 export const authDb = db;
 
@@ -119,10 +122,40 @@ export const auth = betterAuth({
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/sign-up/email") return;
 
-      const password = ctx.body?.password;
-      if (typeof password !== "string" || password.length < 8) {
+      const name = typeof ctx.body?.name === "string" ? ctx.body.name.trim() : "";
+      if (name.length < 2 || name.length > 60) {
         throw new APIError("BAD_REQUEST", {
-          message: "Password must be at least 8 characters",
+          message: "Name must be 2 to 60 characters",
+        });
+      }
+
+      const email =
+        typeof ctx.body?.email === "string" ? ctx.body.email.trim() : "";
+      if (
+        email.length > 254 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      ) {
+        throw new APIError("BAD_REQUEST", {
+          message: "Enter a valid email address",
+        });
+      }
+
+      const phone =
+        typeof ctx.body?.phone === "string" ? ctx.body.phone.trim() : "";
+      if (!/^[+0-9()\-\s]{7,20}$/.test(phone)) {
+        throw new APIError("BAD_REQUEST", {
+          message: "Enter a valid phone number",
+        });
+      }
+
+      const password = ctx.body?.password;
+      if (
+        typeof password !== "string" ||
+        password.length < 8 ||
+        password.length > 128
+      ) {
+        throw new APIError("BAD_REQUEST", {
+          message: "Password must be 8 to 128 characters",
         });
       }
       if (!/[A-Z]/.test(password) || !/[a-z]/.test(password)) {
@@ -138,5 +171,12 @@ export const auth = betterAuth({
     }),
   },
 
-  plugins: [jwt(), nextCookies()],
+  plugins: [
+    jwt(
+      authOrigin
+        ? { jwt: { issuer: authOrigin, audience: authOrigin } }
+        : undefined
+    ),
+    nextCookies(),
+  ],
 });

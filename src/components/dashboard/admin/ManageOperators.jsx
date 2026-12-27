@@ -9,6 +9,9 @@ const emptyForm = { name: "", email: "", phone: "", password: "" };
 
 export default function ManageOperators() {
   const [operators, setOperators] = useState([]);
+  const [search, setSearch] = useState("");
+  const [active, setActive] = useState("");
+  const [sort, setSort] = useState("newest");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState("");
   const [saving, setSaving] = useState(false);
@@ -17,23 +20,35 @@ export default function ManageOperators() {
   const [pagination, setPagination] = useState(null);
   const [selected, setSelected] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [listLoading, setListLoading] = useState(true);
+  const [listError, setListError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
-    apiFetch(`/api/admin/operators?page=${page}`)
+    const params = new URLSearchParams({ page: String(page), sort });
+    if (search.trim()) params.set("search", search.trim());
+    if (active) params.set("active", active);
+    apiFetch(`/api/admin/operators?${params}`)
       .then((result) => {
         if (!cancelled) {
           setOperators(result.operators || []);
           setPagination(result.pagination || null);
+          setListError("");
         }
       })
       .catch((requestError) => {
-        if (!cancelled) toast.error(requestError.message);
+        if (!cancelled) {
+          setListError(requestError.message);
+          toast.error(requestError.message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setListLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [attempt, page]);
+  }, [active, attempt, page, search, sort]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -54,6 +69,7 @@ export default function ManageOperators() {
       );
       setForm(emptyForm);
       setEditingId("");
+      setListLoading(true);
       setPage(1);
       setAttempt((value) => value + 1);
     } catch (requestError) {
@@ -85,6 +101,7 @@ export default function ManageOperators() {
         body: { active: !operator.active },
       });
       toast.success(operator.active ? "Operator deactivated." : "Operator activated.");
+      setListLoading(true);
       setAttempt((value) => value + 1);
     } catch (requestError) {
       toast.error(requestError.message);
@@ -98,6 +115,7 @@ export default function ManageOperators() {
         method: "DELETE",
       });
       toast.success(result.message || "Operator deleted or deactivated.");
+      setListLoading(true);
       setAttempt((value) => value + 1);
     } catch (requestError) {
       toast.error(requestError.message);
@@ -241,8 +259,68 @@ export default function ManageOperators() {
         </div>
       </form>
 
-      <div className="mt-8 space-y-3">
-        {operators.map((operator) => (
+      <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <input
+          aria-label="Search operators"
+          maxLength={100}
+          className="w-full rounded-xl border border-slate-200 bg-white p-3"
+          placeholder="Search name or email"
+          value={search}
+          onChange={(event) => {
+            setListLoading(true);
+            setListError("");
+            setPage(1);
+            setSearch(event.target.value);
+          }}
+        />
+        <select
+          aria-label="Filter operators by status"
+          className="w-full rounded-xl border border-slate-200 bg-white p-3"
+          value={active}
+          onChange={(event) => {
+            setListLoading(true);
+            setListError("");
+            setPage(1);
+            setActive(event.target.value);
+          }}
+        >
+          <option value="">All operator statuses</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+        <select
+          aria-label="Sort operators"
+          className="w-full rounded-xl border border-slate-200 bg-white p-3"
+          value={sort}
+          onChange={(event) => {
+            setListLoading(true);
+            setListError("");
+            setPage(1);
+            setSort(event.target.value);
+          }}
+        >
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="name_asc">Name: A–Z</option>
+          <option value="name_desc">Name: Z–A</option>
+        </select>
+      </div>
+      <div className="mt-4 space-y-3">
+        {listLoading ? (
+          <div className="space-y-3" aria-label="Loading operators">
+            {[0, 1, 2].map((item) => (
+              <div key={item} className="h-28 animate-pulse rounded-2xl bg-slate-100" />
+            ))}
+          </div>
+        ) : listError ? (
+          <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">
+            {listError}
+          </p>
+        ) : operators.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600">
+            No Operators found. Create an Operator account to assign collection work.
+          </p>
+        ) : operators.map((operator) => (
           <article
             key={operator.id}
             className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
@@ -263,7 +341,7 @@ export default function ManageOperators() {
                   {operator.active ? "Active" : "Inactive"}
                 </span>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => viewDetails(operator)}
@@ -299,7 +377,10 @@ export default function ManageOperators() {
       <Pagination
         page={page}
         totalPages={pagination?.totalPages}
-        onPageChange={setPage}
+        onPageChange={(nextPage) => {
+          setListLoading(true);
+          setPage(nextPage);
+        }}
       />
 
       {selected && (

@@ -59,7 +59,29 @@ export default function AdminOverview() {
     };
   }, []);
 
-  if (state.loading) return <p>Loading admin dashboard...</p>;
+  if (state.loading) {
+    return (
+      <div className="space-y-6" aria-label="Loading admin dashboard">
+        <div className="h-10 w-64 animate-pulse rounded bg-slate-100" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 9 }, (_, index) => (
+            <div
+              key={index}
+              className="h-24 animate-pulse rounded-xl bg-slate-100"
+            />
+          ))}
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div
+              key={index}
+              className="h-80 animate-pulse rounded-xl bg-slate-100"
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
   if (state.error) return <p className="text-red-600">{state.error}</p>;
 
   const cards = [
@@ -187,32 +209,78 @@ export default function AdminOverview() {
 
         <section className="rounded-xl border bg-white p-5">
           <h2 className="text-xl font-semibold">Area-wise Collection</h2>
-          <div className="mt-4 h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={state.analytics.areaDistribution}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="area" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="requests" fill="#84cc16" />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <h3 className="text-sm font-medium text-muted-foreground">
+                Requests
+              </h3>
+              <div className="mt-2 h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={state.analytics.areaDistribution}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="area" />
+                    <YAxis allowDecimals={false} />
+                    <Tooltip formatter={(value) => [`${value} requests`, ""]} />
+                    <Bar dataKey="requests" fill="#84cc16" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+            <div>
+              <h3 className="text-sm font-medium text-muted-foreground">
+                Collected waste (kg)
+              </h3>
+              <div className="mt-2 h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={state.analytics.areaDistribution}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="area" />
+                    <YAxis />
+                    <Tooltip formatter={(value) => [`${value} kg`, ""]} />
+                    <Bar dataKey="collectedWeight" fill="#14b8a6" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
           </div>
         </section>
       </div>
 
       <section className="mt-6 rounded-xl border bg-white p-5">
         <h2 className="text-xl font-semibold">Recycling Center Performance</h2>
-        <div className="mt-4 h-72">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={state.analytics.recyclingCenterPerformance}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="center" />
-              <YAxis />
-              <Tooltip />
-              <Bar dataKey="recyclableWeight" fill="#166534" />
-            </BarChart>
-          </ResponsiveContainer>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <div>
+            <h3 className="text-sm font-medium text-muted-foreground">
+              Recyclable weight (kg)
+            </h3>
+            <div className="mt-2 h-72">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={state.analytics.recyclingCenterPerformance}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="center" />
+                  <YAxis />
+                  <Tooltip formatter={(value) => [`${value} kg`, ""]} />
+                  <Bar dataKey="recyclableWeight" fill="#166534" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+          <div>
+            <h3 className="text-sm font-medium text-muted-foreground">
+              Requests processed
+            </h3>
+            <div className="mt-2 h-72">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={state.analytics.recyclingCenterPerformance}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="center" />
+                  <YAxis allowDecimals={false} />
+                  <Tooltip formatter={(value) => [`${value} requests`, ""]} />
+                  <Bar dataKey="requests" fill="#0ea5e9" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
         </div>
       </section>
     </div>

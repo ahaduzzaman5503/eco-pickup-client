@@ -37,6 +37,7 @@ function statusClass(status) {
 export default function AssignedRequests({ defaultStatus = "" }) {
   const [status, setStatus] = useState(defaultStatus);
   const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("newest");
   const [state, setState] = useState({
     loading: true,
     error: "",
@@ -50,6 +51,7 @@ export default function AssignedRequests({ defaultStatus = "" }) {
     const params = new URLSearchParams();
     if (status) params.set("status", status);
     if (search) params.set("search", search);
+    params.set("sort", sort);
     params.set("page", String(page));
 
     apiFetch(`/api/operator/requests?${params.toString()}`)
@@ -76,7 +78,7 @@ export default function AssignedRequests({ defaultStatus = "" }) {
     return () => {
       cancelled = true;
     };
-  }, [page, search, status]);
+  }, [page, search, sort, status]);
 
   const isRecyclingQueue = defaultStatus === "PAID";
 
@@ -104,10 +106,11 @@ export default function AssignedRequests({ defaultStatus = "" }) {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-3 md:grid-cols-2">
+      <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <label className="block">
           <span className="sr-only">Search request number</span>
           <input
+            maxLength={100}
             className="w-full rounded-xl border border-slate-200 bg-white p-3"
             placeholder="Search by request number"
             value={search}
@@ -147,6 +150,29 @@ export default function AssignedRequests({ defaultStatus = "" }) {
             </select>
           </label>
         )}
+        <label className="block">
+          <span className="sr-only">Sort assigned requests</span>
+          <select
+            className="w-full rounded-xl border border-slate-200 bg-white p-3"
+            value={sort}
+            onChange={(event) => {
+              setState((current) => ({
+                ...current,
+                loading: true,
+                error: "",
+              }));
+              setPage(1);
+              setSort(event.target.value);
+            }}
+          >
+            <option value="newest">Newest requests</option>
+            <option value="oldest">Oldest requests</option>
+            <option value="pickup_soonest">Pickup date: soonest</option>
+            <option value="pickup_latest">Pickup date: latest</option>
+            <option value="request_asc">Request number: A–Z</option>
+            <option value="request_desc">Request number: Z–A</option>
+          </select>
+        </label>
       </div>
 
       {state.loading ? (

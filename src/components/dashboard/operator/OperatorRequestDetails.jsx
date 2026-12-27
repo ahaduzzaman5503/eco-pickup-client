@@ -40,6 +40,7 @@ export default function OperatorRequestDetails() {
   const [centerError, setCenterError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [proofFile, setProofFile] = useState(null);
+  const [uploadingProof, setUploadingProof] = useState(false);
   const [saving, setSaving] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
 
@@ -123,7 +124,12 @@ export default function OperatorRequestDetails() {
     try {
       let proofImage = collection.collectionProofImage;
       if (proofFile) {
-        proofImage = await uploadImage(proofFile);
+        setUploadingProof(true);
+        try {
+          proofImage = await uploadImage(proofFile);
+        } finally {
+          setUploadingProof(false);
+        }
       }
       await apiFetch(`/api/operator/requests/${params.id}/collect`, {
         method: "PATCH",
@@ -435,6 +441,7 @@ export default function OperatorRequestDetails() {
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
+                disabled={saving}
                 className="mt-1.5 w-full rounded-xl border border-slate-200 p-3"
                 onChange={(event) =>
                   setProofFile(event.target.files?.[0] || null)
@@ -470,7 +477,11 @@ export default function OperatorRequestDetails() {
             onClick={submitCollection}
             className="mt-5 rounded-xl bg-green-800 px-5 py-3 font-semibold text-white transition hover:bg-green-900 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {saving ? "Saving collection..." : "Save Collection Details"}
+            {uploadingProof
+              ? "Uploading proof..."
+              : saving
+                ? "Saving collection..."
+                : "Save Collection Details"}
           </button>
         </section>
       )}

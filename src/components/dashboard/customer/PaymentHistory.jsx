@@ -42,7 +42,19 @@ export default function PaymentHistory() {
     };
   }, [page]);
 
-  if (state.loading) return <p>Loading payments...</p>;
+  if (state.loading) {
+    return (
+      <div className="space-y-4" aria-label="Loading payment history">
+        <div className="h-10 w-56 animate-pulse rounded bg-slate-100" />
+        {[0, 1, 2].map((item) => (
+          <div
+            key={item}
+            className="h-40 animate-pulse rounded-xl bg-slate-100"
+          />
+        ))}
+      </div>
+    );
+  }
   if (state.error) return <p className="text-red-600">{state.error}</p>;
 
   const viewDetails = async (payment) => {

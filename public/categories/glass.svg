@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="title">
+  <title id="title">Glass recycling</title>
+  <rect width="640" height="420" rx="36" fill="#dcfce7"/>
+  <circle cx="320" cy="210" r="150" fill="#bbf7d0"/>
+  <path d="M265 96h110v39l-12 17v140c0 20-16 36-36 36h-14c-20 0-36-16-36-36V152l-12-17z" fill="#16a34a"/>
+  <path d="M265 96h110v31H265z" fill="#166534"/>
+  <path d="M277 204h86v35h-86z" fill="#86efac"/>
+  <path d="M320 259v46m-21-21 21 21 21-21" fill="none" stroke="#f0fdf4" stroke-linecap="round" stroke-linejoin="round" stroke-width="13"/>
+  <path d="M205 166c-10 22-15 45-15 69m260-69c10 22 15 45 15 69" fill="none" stroke="#15803d" stroke-linecap="round" stroke-width="10"/>
+</svg>

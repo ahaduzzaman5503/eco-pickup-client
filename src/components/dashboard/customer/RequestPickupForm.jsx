@@ -19,6 +19,7 @@ export default function RequestPickupForm() {
   const [categories, setCategories] = useState([]);
   const [areas, setAreas] = useState([]);
   const [selected, setSelected] = useState([]);
+  const [uploadingImageIds, setUploadingImageIds] = useState({});
   const [optionsLoading, setOptionsLoading] = useState(true);
   const [optionsError, setOptionsError] = useState("");
   const [pickup, setPickup] = useState({
@@ -64,11 +65,17 @@ export default function RequestPickupForm() {
 
   const handleImage = async (categoryId, file) => {
     if (!file) return;
+    setUploadingImageIds((current) => ({ ...current, [categoryId]: true }));
     try {
       const url = await uploadImage(file);
       updateSelection(categoryId, "image", url);
     } catch (requestError) {
       toast.error(requestError.message);
+    } finally {
+      setUploadingImageIds((current) => ({
+        ...current,
+        [categoryId]: false,
+      }));
     }
   };
 
@@ -85,8 +92,9 @@ export default function RequestPickupForm() {
   const selectedArea = areas.find((area) => area.id === pickup.areaId);
   const invalidWeight = selected.some((item) => {
     const weight = Number(item.estimatedWeight);
-    return !Number.isFinite(weight) || weight <= 0;
+    return !Number.isFinite(weight) || weight <= 0 || weight > 100000;
   });
+  const uploadingImage = Object.values(uploadingImageIds).some(Boolean);
   const minPickupDate = new Date().toISOString().slice(0, 10);
 
   const submit = async () => {
@@ -123,7 +131,7 @@ export default function RequestPickupForm() {
       <p className="mt-2 text-sm text-muted-foreground">Step {step} of 5</p>
       <ol
         aria-label="Pickup request steps"
-        className="mt-4 grid grid-cols-5 gap-2 text-center text-xs"
+        className="mt-4 grid grid-cols-2 gap-2 text-center text-xs sm:grid-cols-5"
       >
         {["Categories", "Quantity", "Pickup", "Review", "Submit"].map(
           (label, index) => (
@@ -216,7 +224,9 @@ export default function RequestPickupForm() {
                     <input
                       type="number"
                       min="0.1"
+                      max="100000"
                       step="0.1"
+                      required
                       className="mt-1 w-full rounded border p-2"
                       value={item.estimatedWeight}
                       onChange={(event) =>
@@ -232,6 +242,7 @@ export default function RequestPickupForm() {
                     Description (optional)
                     <input
                       className="mt-1 w-full rounded border p-2"
+                      maxLength={500}
                       value={item.description}
                       onChange={(event) =>
                         updateSelection(
@@ -247,11 +258,22 @@ export default function RequestPickupForm() {
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp,image/gif"
+                      disabled={Boolean(uploadingImageIds[item.categoryId])}
                       className="mt-1 w-full rounded border p-2"
                       onChange={(event) =>
                         handleImage(item.categoryId, event.target.files?.[0])
                       }
                     />
+                    {uploadingImageIds[item.categoryId] && (
+                      <span role="status" className="mt-1 block text-xs text-green-800">
+                        Uploading image...
+                      </span>
+                    )}
+                    {item.image && (
+                      <span className="mt-1 block text-xs text-green-800">
+                        Image uploaded.
+                      </span>
+                    )}
                   </label>
                 </div>
               );
@@ -263,7 +285,7 @@ export default function RequestPickupForm() {
             </button>
             <button
               type="button"
-              disabled={invalidWeight}
+              disabled={invalidWeight || uploadingImage}
               onClick={() => setStep(3)}
               className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
             >
@@ -280,6 +302,9 @@ export default function RequestPickupForm() {
             <label className="block">
               Pickup address
               <input
+                required
+                minLength={5}
+                maxLength={300}
                 className="mt-1 w-full rounded border p-2"
                 value={pickup.pickupAddress}
                 onChange={(event) =>
@@ -298,6 +323,7 @@ export default function RequestPickupForm() {
                 </span>
               )}
               <select
+                required
                 className="mt-1 w-full rounded border p-2"
                 value={pickup.areaId}
                 onChange={(event) =>
@@ -320,6 +346,7 @@ export default function RequestPickupForm() {
               <input
                 type="date"
                 min={minPickupDate}
+                required
                 className="mt-1 w-full rounded border p-2"
                 value={pickup.preferredPickupDate}
                 onChange={(event) =>
@@ -333,6 +360,8 @@ export default function RequestPickupForm() {
             <label className="block">
               Preferred time slot
               <input
+                required
+                maxLength={100}
                 className="mt-1 w-full rounded border p-2"
                 placeholder="e.g. 9:00 AM - 12:00 PM"
                 value={pickup.preferredTimeSlot}
@@ -347,6 +376,7 @@ export default function RequestPickupForm() {
             <label className="block">
               Additional instructions
               <textarea
+                maxLength={1000}
                 className="mt-1 w-full rounded border p-2"
                 value={pickup.instructions}
                 onChange={(event) =>
@@ -365,12 +395,15 @@ export default function RequestPickupForm() {
             <button
               type="button"
               disabled={
-                !pickup.pickupAddress.trim() ||
+                pickup.pickupAddress.trim().length < 5 ||
+                pickup.pickupAddress.trim().length > 300 ||
                 !pickup.areaId ||
                 !selectedArea ||
                 !pickup.preferredPickupDate ||
                 pickup.preferredPickupDate < minPickupDate ||
-                !pickup.preferredTimeSlot
+                !pickup.preferredTimeSlot.trim() ||
+                pickup.preferredTimeSlot.trim().length > 100 ||
+                pickup.instructions.trim().length > 1000
               }
               onClick={() => setStep(4)}
               className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"

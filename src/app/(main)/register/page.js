@@ -194,6 +194,13 @@ export default function RegisterPage() {
                         type={type}
                         placeholder={placeholder}
                         required
+                        minLength={field === "name" ? 2 : undefined}
+                        maxLength={
+                          field === "name" ? 60 : field === "email" ? 254 : 20
+                        }
+                        pattern={
+                          field === "phone" ? "[+0-9() -]{7,20}" : undefined
+                        }
                         autoComplete={autoComplete}
                         value={form[field]}
                         onChange={(event) =>
@@ -215,6 +222,8 @@ export default function RegisterPage() {
                       type={showPassword ? "text" : "password"}
                       placeholder="Create a secure password"
                       required
+                      minLength={8}
+                      maxLength={128}
                       autoComplete="new-password"
                       value={form.password}
                       onChange={(event) =>

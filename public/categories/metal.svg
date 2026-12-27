@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="title">
+  <title id="title">Metal recycling</title>
+  <rect width="640" height="420" rx="36" fill="#e2e8f0"/>
+  <circle cx="320" cy="210" r="150" fill="#cbd5e1"/>
+  <path d="M258 121c0-18 28-33 62-33s62 15 62 33v176c0 18-28 33-62 33s-62-15-62-33z" fill="#64748b"/>
+  <ellipse cx="320" cy="121" rx="62" ry="23" fill="#f8fafc"/>
+  <ellipse cx="320" cy="121" rx="40" ry="11" fill="#94a3b8"/>
+  <path d="M258 294c0 18 28 33 62 33s62-15 62-33" fill="none" stroke="#334155" stroke-width="8"/>
+  <path d="M273 188h94v42h-94z" fill="#cbd5e1"/>
+  <path d="m291 266 29-34 29 34m-29-34v48" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="12"/>
+</svg>

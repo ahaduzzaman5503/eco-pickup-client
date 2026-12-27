@@ -9,31 +9,48 @@ const emptyForm = { name: "", city: "", description: "", active: true };
 
 export default function ManageAreas() {
   const [areas, setAreas] = useState([]);
+  const [search, setSearch] = useState("");
+  const [active, setActive] = useState("");
+  const [sort, setSort] = useState("newest");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
+  const [listLoading, setListLoading] = useState(true);
+  const [listError, setListError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    apiFetch(`/api/admin/areas?page=${page}`)
+    const params = new URLSearchParams({ page: String(page), sort });
+    if (search.trim()) params.set("search", search.trim());
+    if (active) params.set("active", active);
+    apiFetch(`/api/admin/areas?${params}`)
       .then((result) => {
         if (!cancelled) {
           setAreas(result.areas || []);
           setPagination(result.pagination || null);
+          setListError("");
         }
       })
       .catch((requestError) => {
-        if (!cancelled) toast.error(requestError.message);
+        if (!cancelled) {
+          setListError(requestError.message);
+          toast.error(requestError.message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setListLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [attempt, page]);
+  }, [active, attempt, page, search, sort]);
 
   const submit = async (event) => {
     event.preventDefault();
+    setSaving(true);
     try {
       await apiFetch(
         editingId ? `/api/admin/areas/${editingId}` : "/api/admin/areas",
@@ -45,10 +62,13 @@ export default function ManageAreas() {
       toast.success(editingId ? "Area updated successfully." : "Area created successfully.");
       setForm(emptyForm);
       setEditingId("");
+      setListLoading(true);
       setPage(1);
       setAttempt((value) => value + 1);
     } catch (requestError) {
       toast.error(requestError.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -69,6 +89,7 @@ export default function ManageAreas() {
         method: "DELETE",
       });
       toast.success(result.message || "Area deleted or deactivated.");
+      setListLoading(true);
       setAttempt((value) => value + 1);
     } catch (requestError) {
       toast.error(requestError.message);
@@ -148,9 +169,14 @@ export default function ManageAreas() {
         <div className="flex flex-wrap gap-3">
           <button
             type="submit"
-            className="rounded-xl bg-green-800 px-5 py-3 font-semibold text-white hover:bg-green-900"
+            disabled={saving}
+            className="rounded-xl bg-green-800 px-5 py-3 font-semibold text-white hover:bg-green-900 disabled:opacity-50"
           >
-            {editingId ? "Save Area Changes" : "Create Service Area"}
+            {saving
+              ? "Saving..."
+              : editingId
+                ? "Save Area Changes"
+                : "Create Service Area"}
           </button>
           {editingId && (
             <button
@@ -167,8 +193,66 @@ export default function ManageAreas() {
         </div>
       </form>
 
-      <div className="mt-8 space-y-4">
-        {areas.length === 0 ? (
+      <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <input
+          aria-label="Search service areas"
+          maxLength={100}
+          className="w-full rounded-xl border border-slate-200 bg-white p-3"
+          placeholder="Search area name or city"
+          value={search}
+          onChange={(event) => {
+            setListLoading(true);
+            setListError("");
+            setPage(1);
+            setSearch(event.target.value);
+          }}
+        />
+        <select
+          aria-label="Filter service areas by status"
+          className="w-full rounded-xl border border-slate-200 bg-white p-3"
+          value={active}
+          onChange={(event) => {
+            setListLoading(true);
+            setListError("");
+            setPage(1);
+            setActive(event.target.value);
+          }}
+        >
+          <option value="">All area statuses</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+        <select
+          aria-label="Sort service areas"
+          className="w-full rounded-xl border border-slate-200 bg-white p-3"
+          value={sort}
+          onChange={(event) => {
+            setListLoading(true);
+            setListError("");
+            setPage(1);
+            setSort(event.target.value);
+          }}
+        >
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="name_asc">Name: A–Z</option>
+          <option value="name_desc">Name: Z–A</option>
+          <option value="city_asc">City: A–Z</option>
+          <option value="city_desc">City: Z–A</option>
+        </select>
+      </div>
+      <div className="mt-4 space-y-4">
+        {listLoading ? (
+          <div className="space-y-3" aria-label="Loading service areas">
+            {[0, 1, 2].map((item) => (
+              <div key={item} className="h-28 animate-pulse rounded-2xl bg-slate-100" />
+            ))}
+          </div>
+        ) : listError ? (
+          <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">
+            {listError}
+          </p>
+        ) : areas.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600">
             No service areas yet. Create an active area to accept customer pickup requests.
           </p>
@@ -198,7 +282,7 @@ export default function ManageAreas() {
                   </p>
                 )}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => edit(area)} className="rounded border px-3 py-2">
                   Edit
                 </button>
@@ -213,7 +297,10 @@ export default function ManageAreas() {
       <Pagination
         page={page}
         totalPages={pagination?.totalPages}
-        onPageChange={setPage}
+        onPageChange={(nextPage) => {
+          setListLoading(true);
+          setPage(nextPage);
+        }}
       />
     </div>
   );

@@ -17,30 +17,46 @@ const emptyForm = {
 
 export default function ManageCategories() {
   const [categories, setCategories] = useState([]);
+  const [search, setSearch] = useState("");
+  const [active, setActive] = useState("");
+  const [sort, setSort] = useState("newest");
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
   const [imageFile, setImageFile] = useState(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [listLoading, setListLoading] = useState(true);
+  const [listError, setListError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
-    apiFetch(`/api/admin/categories?page=${page}`)
+    const params = new URLSearchParams({ page: String(page), sort });
+    if (search.trim()) params.set("search", search.trim());
+    if (active) params.set("active", active);
+    apiFetch(`/api/admin/categories?${params}`)
       .then((result) => {
         if (!cancelled) {
           setCategories(result.categories || []);
           setPagination(result.pagination || null);
+          setListError("");
         }
       })
       .catch((requestError) => {
-        if (!cancelled) toast.error(requestError.message);
+        if (!cancelled) {
+          setListError(requestError.message);
+          toast.error(requestError.message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setListLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [attempt, page]);
+  }, [active, attempt, page, search, sort]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -55,7 +71,12 @@ export default function ManageCategories() {
           .filter(Boolean),
       };
       if (imageFile) {
-        body.image = await uploadImage(imageFile);
+        setUploadingImage(true);
+        try {
+          body.image = await uploadImage(imageFile);
+        } finally {
+          setUploadingImage(false);
+        }
       }
       await apiFetch(
         editingId ? `/api/admin/categories/${editingId}` : "/api/admin/categories",
@@ -68,6 +89,7 @@ export default function ManageCategories() {
       setForm(emptyForm);
       setEditingId("");
       setImageFile(null);
+      setListLoading(true);
       setPage(1);
       setAttempt((value) => value + 1);
     } catch (requestError) {
@@ -96,6 +118,7 @@ export default function ManageCategories() {
         method: "DELETE",
       });
       toast.success(result.message || "Category deleted or deactivated.");
+      setListLoading(true);
       setAttempt((value) => value + 1);
     } catch (requestError) {
       toast.error(requestError.message);
@@ -156,6 +179,7 @@ export default function ManageCategories() {
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
+            disabled={saving}
             required={!form.image && !imageFile}
             className="mt-1.5 w-full rounded-xl border border-slate-200 p-3"
             onChange={(event) =>
@@ -214,7 +238,9 @@ export default function ManageCategories() {
             className="rounded-xl bg-green-800 px-5 py-3 font-semibold text-white hover:bg-green-900 disabled:opacity-50"
           >
             {saving
-              ? "Saving..."
+              ? uploadingImage
+                ? "Uploading image..."
+                : "Saving..."
               : editingId
                 ? "Save Category Changes"
                 : "Create Category"}
@@ -235,8 +261,66 @@ export default function ManageCategories() {
         </div>
       </form>
 
-      <div className="mt-8 space-y-4">
-        {categories.length === 0 ? (
+      <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <input
+          aria-label="Search categories"
+          maxLength={100}
+          className="w-full rounded-xl border border-slate-200 bg-white p-3"
+          placeholder="Search category name"
+          value={search}
+          onChange={(event) => {
+            setListLoading(true);
+            setListError("");
+            setPage(1);
+            setSearch(event.target.value);
+          }}
+        />
+        <select
+          aria-label="Filter categories by status"
+          className="w-full rounded-xl border border-slate-200 bg-white p-3"
+          value={active}
+          onChange={(event) => {
+            setListLoading(true);
+            setListError("");
+            setPage(1);
+            setActive(event.target.value);
+          }}
+        >
+          <option value="">All category statuses</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+        <select
+          aria-label="Sort categories"
+          className="w-full rounded-xl border border-slate-200 bg-white p-3"
+          value={sort}
+          onChange={(event) => {
+            setListLoading(true);
+            setListError("");
+            setPage(1);
+            setSort(event.target.value);
+          }}
+        >
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="name_asc">Name: A–Z</option>
+          <option value="name_desc">Name: Z–A</option>
+          <option value="price_low">Price: low to high</option>
+          <option value="price_high">Price: high to low</option>
+        </select>
+      </div>
+      <div className="mt-4 space-y-4">
+        {listLoading ? (
+          <div className="space-y-3" aria-label="Loading waste categories">
+            {[0, 1, 2].map((item) => (
+              <div key={item} className="h-32 animate-pulse rounded-2xl bg-slate-100" />
+            ))}
+          </div>
+        ) : listError ? (
+          <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">
+            {listError}
+          </p>
+        ) : categories.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600">
             No waste categories yet. Create one above to make it available for
             collection requests.
@@ -295,7 +379,10 @@ export default function ManageCategories() {
       <Pagination
         page={page}
         totalPages={pagination?.totalPages}
-        onPageChange={setPage}
+        onPageChange={(nextPage) => {
+          setListLoading(true);
+          setPage(nextPage);
+        }}
       />
     </div>
   );

@@ -13,13 +13,21 @@ function ProfileFormInner({ user, refetch, title }) {
     image: user.image || "",
   });
   const [imageFile, setImageFile] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const submit = async (event) => {
     event.preventDefault();
+    setSaving(true);
     try {
       let image = form.image;
       if (imageFile) {
-        image = await uploadImage(imageFile);
+        setUploadingImage(true);
+        try {
+          image = await uploadImage(imageFile);
+        } finally {
+          setUploadingImage(false);
+        }
       }
       const result = await apiFetch("/api/profile", {
         method: "PATCH",
@@ -29,6 +37,8 @@ function ProfileFormInner({ user, refetch, title }) {
       toast.success(result.message || "Profile updated successfully.");
     } catch (requestError) {
       toast.error(requestError.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -39,6 +49,9 @@ function ProfileFormInner({ user, refetch, title }) {
         <label className="block">
           Full name
           <input
+            required
+            minLength={2}
+            maxLength={60}
             className="mt-1 w-full rounded border p-2"
             value={form.name}
             onChange={(event) =>
@@ -53,6 +66,8 @@ function ProfileFormInner({ user, refetch, title }) {
         <label className="block">
           Phone
           <input
+            maxLength={20}
+            pattern="[+0-9() -]{7,20}"
             className="mt-1 w-full rounded border p-2"
             value={form.phone}
             onChange={(event) =>
@@ -65,6 +80,7 @@ function ProfileFormInner({ user, refetch, title }) {
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
+            disabled={saving}
             className="mt-1 w-full rounded border p-2"
             onChange={(event) => setImageFile(event.target.files?.[0] || null)}
           />
@@ -74,8 +90,12 @@ function ProfileFormInner({ user, refetch, title }) {
             </p>
           )}
         </label>
-        <button type="submit" className="rounded bg-primary px-4 py-2 text-primary-foreground">
-          Save Changes
+        <button
+          type="submit"
+          disabled={saving}
+          className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
+        >
+          {uploadingImage ? "Uploading image..." : saving ? "Saving..." : "Save Changes"}
         </button>
       </form>
     </div>
@@ -86,7 +106,19 @@ export default function ProfileForm({ title = "Customer Profile" }) {
   const { data: session, refetch } = authClient.useSession();
   const user = session?.user;
 
-  if (!user) return <p>Loading profile...</p>;
+  if (!user) {
+    return (
+      <div className="max-w-xl space-y-4" aria-label="Loading profile">
+        <div className="h-10 w-48 animate-pulse rounded bg-slate-100" />
+        {[0, 1, 2, 3].map((item) => (
+          <div
+            key={item}
+            className="h-14 animate-pulse rounded-xl bg-slate-100"
+          />
+        ))}
+      </div>
+    );
+  }
   return (
     <ProfileFormInner
       key={user.id}
